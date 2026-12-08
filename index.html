@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>國科會審查獎勵及補助案件 利益迴避及保密切結書（線上會議同步版）</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+      --bg-app: #f1f5f9;
+      --border-doc: #111827;
+      --text-main: #111827;
+      --text-muted: #4b5563;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+
+    /* 承辦人頂部控制列 */
+    .admin-bar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 16px;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .admin-bar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .admin-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-count {
+      background: #2563eb;
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .badge-status {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-status.open {
+      background: #059669;
+      color: #fff;
+    }
+
+    .badge-status.closed {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .admin-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* 委員端專用頂部狀態列 */
+    .member-bar {
+      display: none;
+      background: #065f46;
+      color: #ffffff;
+      padding: 12px 16px;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .member-bar.closed-mode {
+      background: #991b1b;
+    }
+
+    .member-bar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .btn {
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-info { background: #0284c7; color: #fff; }
+    .btn-info:hover { background: #0369a1; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-warning:hover { background: #b45309; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.2); }
+
+    /* 線上會議室建立與分享面板 */
+    .setup-panel {
+      max-width: 960px;
+      margin: 12px auto 0;
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .setup-panel.hidden { display: none; }
+
+    .setup-row {
+      display: grid;
+      grid-template-columns: 1fr 180px auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .form-group input {
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14.5px;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .form-group input:focus {
+      outline: 2px solid #3b82f6;
+      border-color: transparent;
+    }
+
+    .share-box {
+      background: #0f172a;
+      border: 1px solid #3b82f6;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .share-box.active {
+      display: flex;
+    }
+
+    .share-box-header {
+      font-size: 13px;
+      color: #93c5fd;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .share-url-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .share-url-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-family: monospace;
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 960px;
+      margin: 20px auto 48px;
+      padding: 0 16px;
+    }
+
+    /* 公文紙張本體 */
+    .document-sheet {
+      background: #ffffff;
+      padding: 40px 44px;
+      border-radius: 4px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+
+    .doc-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin: 0 0 20px 0;
+      line-height: 1.4;
+    }
+
+    .doc-body {
+      font-size: 18px;
+      text-align: justify;
+    }
+
+    .doc-body p { margin: 0 0 8px 0; }
+    .doc-list { margin: 4px 0 10px 0; padding-left: 28px; }
+    .doc-list li { margin-bottom: 4px; }
+
+    .meeting-highlight {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      padding: 0 4px;
+      color: #000;
+    }
+
+    .meeting-placeholder {
+      background: #fef08a;
+      color: #854d0e;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 16px;
+    }
+
+    .closing-phrase {
+      margin-top: 10px;
+      margin-bottom: 10px;
+      padding-left: 36px;
+    }
+
+    .signer-label {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    /* 4欄簽名格 */
+    .signature-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1.5px solid var(--border-doc);
+      border-left: 1.5px solid var(--border-doc);
+      margin-bottom: 20px;
+      min-height: 92px;
+    }
+
+    .signature-cell {
+      border-right: 1.5px solid var(--border-doc);
+      border-bottom: 1.5px solid var(--border-doc);
+      height: 102px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      padding: 6px 8px 18px 8px;
+      overflow: hidden;
+    }
+
+    .signature-cell img {
+      max-width: 92%;
+      max-height: 72px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .cell-index {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 11px;
+      color: #9ca3af;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .cell-timestamp {
+      position: absolute;
+      bottom: 3px;
+      right: 6px;
+      font-size: 10.5px;
+      color: #4b5563;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      letter-spacing: 0.2px;
+    }
+
+    .cell-delete {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 38, 38, 0.12);
+      color: #dc2626;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: sans-serif;
+    }
+
+    .cell-delete:hover {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    /* 委員端隱藏刪除按鈕 */
+    body.is-member-view .cell-delete {
+      display: none !important;
+    }
+
+    .empty-grid-hint {
+      grid-column: 1 / -1;
+      border-right: 1.5px solid var(--border-doc);
+      border-bottom: 1.5px solid var(--border-doc);
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ca3af;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      padding: 0 12px;
+      text-align: center;
+    }
+
+    .roc-date-line {
+      text-align: center;
+      font-size: 19px;
+      letter-spacing: 4px;
+      margin-top: 14px;
+      font-weight: 600;
+    }
+
+    .export-footer {
+      display: none;
+      margin-top: 14px;
+      padding-top: 6px;
+      border-top: 1px dashed #9ca3af;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 11px;
+      color: #4b5563;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .document-sheet.exporting-mode {
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      width: 794px !important;
+      max-width: 794px !important;
+      padding: 28px 38px !important;
+      background: #ffffff !important;
+    }
+
+    .document-sheet.exporting-mode .doc-title { font-size: 22px !important; margin-bottom: 14px !important; }
+    .document-sheet.exporting-mode .doc-body { font-size: 16.5px !important; line-height: 1.52 !important; }
+    .document-sheet.exporting-mode .doc-body p { margin-bottom: 6px !important; }
+    .document-sheet.exporting-mode .doc-list { margin: 4px 0 8px 0 !important; }
+    .document-sheet.exporting-mode .doc-list li { margin-bottom: 3px !important; }
+    .document-sheet.exporting-mode .closing-phrase { margin: 6px 0 !important; }
+    .document-sheet.exporting-mode .signer-label { font-size: 16.5px !important; margin-bottom: 6px !important; }
+    .document-sheet.exporting-mode .signature-grid { grid-template-columns: repeat(4, 1fr) !important; margin-bottom: 14px !important; }
+    .document-sheet.exporting-mode .signature-cell { height: 82px !important; padding: 4px 6px 15px 6px !important; }
+    .document-sheet.exporting-mode .signature-cell img { max-height: 58px !important; }
+    .document-sheet.exporting-mode .cell-index { font-size: 10px !important; top: 2px !important; left: 4px !important; }
+    .document-sheet.exporting-mode .cell-timestamp { font-size: 9px !important; bottom: 2px !important; right: 4px !important; }
+    .document-sheet.exporting-mode .roc-date-line { font-size: 17.5px !important; margin-top: 10px !important; }
+    .document-sheet.exporting-mode .cell-delete { display: none !important; }
+    .document-sheet.exporting-mode .export-footer { display: flex !important; }
+
+    /* 手寫簽名板 */
+    .pad-section {
+      margin-top: 24px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.1);
+      border: 2px solid #2563eb;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .pad-section.locked-pad {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .closed-notice {
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+      color: #991b1b;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .pad-section.locked-pad .closed-notice {
+      display: block;
+    }
+
+    .pad-section.locked-pad .pad-interactive-area {
+      display: none;
+    }
+
+    .pad-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pad-header h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pad-hint { font-size: 13px; color: #475569; }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      background: #f8fafc;
+      border: 2px dashed #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .canvas-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: rgba(148, 163, 184, 0.45);
+      pointer-events: none;
+      user-select: none;
+      font-weight: 600;
+      letter-spacing: 4px;
+    }
+
+    canvas#signatureCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .pad-actions {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-lg { padding: 12px 22px; font-size: 16px; border-radius: 8px; }
+
+    /* 作業要點折疊區塊 */
+    .rules-accordion {
+      margin-top: 20px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      overflow: hidden;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .rules-toggle {
+      width: 100%;
+      background: #f8fafc;
+      border: none;
+      padding: 14px 20px;
+      text-align: left;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .rules-content {
+      display: none;
+      padding: 20px 24px;
+      border-top: 1px solid #e2e8f0;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #1f2937;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .rules-content.open { display: block; }
+    .rules-content h3 { text-align: center; margin-top: 0; font-size: 18px; }
+    .rules-content p { margin: 6px 0; }
+
+    .preview-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      z-index: 1000;
+      padding: 20px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .preview-modal.open { display: flex; }
+
+    .preview-card {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .preview-header {
+      padding: 14px 18px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .preview-body {
+      padding: 16px;
+      overflow-y: auto;
+      text-align: center;
+      background: #e2e8f0;
+    }
+
+    .preview-body img {
+      max-width: 100%;
+      height: auto;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      background: #fff;
+    }
+
+    .preview-tip {
+      padding: 10px 16px;
+      background: #fef9c3;
+      color: #854d0e;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 999;
+      pointer-events: none;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+      .setup-row { grid-template-columns: 1fr; }
+      .document-sheet { padding: 24px 18px; }
+      .doc-title { font-size: 20px; }
+      .doc-body { font-size: 16px; }
+      .signature-cell { height: 88px; }
+      .cell-timestamp { font-size: 9px; }
+    }
+
+    @media (max-width: 600px) {
+      .signature-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 承辦人管理列 -->
+  <header class="admin-bar" id="adminBar">
+    <div class="admin-bar-inner">
+      <div class="admin-title">
+        <span>線上會議切結書（承辦人主控台）</span>
+        <span class="badge-count" id="signerCountBadge">已收回：0 人</span>
+        <span class="badge-status open" id="roomStatusBadge">🟢 開放簽到中</span>
+      </div>
+      <div class="admin-controls">
+        <button type="button" class="btn btn-outline" onclick="toggleSetupPanel()">🔗 會議室連結設定</button>
+        <button type="button" class="btn btn-warning" id="toggleLockBtn" onclick="toggleRoomLock()">🔒 結束簽到並收回</button>
+        <button type="button" class="btn btn-success" id="downloadPdfBtn" onclick="directDownloadPDF()">📥 直接下載 PDF</button>
+        <button type="button" class="btn btn-info" id="downloadImgBtn" onclick="directDownloadImage()">🖼️ 另存圖檔</button>
+        <button type="button" class="btn btn-danger" onclick="clearAllRecords()">🗑️ 清空</button>
+      </div>
+    </div>
+
+    <!-- 線上會議建立與連結派發面板 -->
+    <div class="setup-panel" id="setupPanel">
+      <div class="setup-row">
+        <div class="form-group">
+          <label for="meetingNameInput">1. 輸入本場會議／審查案件名稱</label>
+          <input type="text" id="meetingNameInput" placeholder="例如：115年度○○學門專題研究計畫線上複審會議" oninput="onAdminMetaChange()" />
+        </div>
+        <div class="form-group">
+          <label for="meetingDateInput">2. 會議日期</label>
+          <input type="date" id="meetingDateInput" onchange="onAdminMetaChange()" />
+        </div>
+        <div>
+          <button type="button" class="btn btn-primary" onclick="createNewMeetingRoom()">✨ 建立新會議室並產生連結</button>
+        </div>
+      </div>
+
+      <div class="share-box" id="shareBox">
+        <div class="share-box-header">
+          <span>📢 專屬委員簽到網址已就緒（請複製發送給與會委員）：</span>
+          <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
+        </div>
+        <div class="share-url-row">
+          <input type="text" class="share-url-input" id="shareUrlInput" readonly onclick="this.select()" />
+          <button type="button" class="btn btn-success" onclick="copyShareUrl()">📋 複製連結</button>
+          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab()">🧪 開啟模擬委員分頁測試</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 委員端專用頂部狀態列 -->
+  <header class="member-bar" id="memberBar">
+    <div class="member-bar-inner">
+      <span id="memberBarTitle">🟢 線上審查會議｜利益迴避及保密切結書簽署</span>
+      <span id="memberBarCount">目前累計簽署：0 人</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 公文切結書本體 -->
+    <section class="document-sheet" id="documentSheet">
+      <h1 class="doc-title">國科會審查獎勵及補助案件 利益迴避及保密切結書</h1>
+
+      <div class="doc-body">
+        <p>立聲明書人已詳閱並瞭解「國家科學及技術委員會審查獎勵及補助案件迴避及保密作業要點」（下稱「利益迴避暨保密要點」，如附件），包括：</p>
+        <ol class="doc-list">
+          <li><strong>保密：</strong>未經授權，不得將審查資料、審查會議討論過程之意見或結果洩漏予他人。</li>
+          <li><strong>迴避：</strong>審查人與申請人間有利益迴避暨保密要點第6點所列關係者，應自行迴避。</li>
+        </ol>
+        <p>
+          立聲明書人同意於審查本會
+          <span id="meetingNameDisplay" class="meeting-placeholder">（請承辦人於上方設定會議名稱）</span>
+          時，遵守「利益迴避暨保密要點」之規定。
+        </p>
+
+        <div class="closing-phrase">特此聲明</div>
+        <div class="signer-label">立聲明書人：</div>
+
+        <div class="signature-grid" id="signatureGrid">
+          <div class="empty-grid-hint" id="emptyGridHint">尚無委員簽署紀錄，請於下方手寫板簽名後按「確認簽名並送出」</div>
+        </div>
+
+        <div class="roc-date-line" id="rocDateDisplay">
+          中　華　民　國　　　年　　　月　　　日
+        </div>
+
+        <div class="export-footer" id="exportFooter">
+          <span id="exportCountText">總計簽署人數：0 人</span>
+          <span id="exportTimeText">承辦人匯出時間：—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 手寫簽名板 -->
+    <section class="pad-section" id="padSection">
+      <div class="closed-notice">
+        🔒 本場次線上簽到已由承辦人結束並收回，目前不再開放新增簽名。
+      </div>
+      <div class="pad-interactive-area">
+        <div class="pad-header">
+          <h2>✍️ 審查委員電子簽名區</h2>
+          <span class="pad-hint">請使用觸控筆、滑鼠或手指於下方框內簽名，完成後點擊「確認簽名並送出」</span>
+        </div>
+
+        <div class="canvas-wrapper" id="canvasWrapper">
+          <div class="canvas-watermark" id="canvasWatermark">請在此框內簽名</div>
+          <canvas id="signatureCanvas"></canvas>
+        </div>
+
+        <div class="pad-actions">
+          <button type="button" class="btn btn-warning btn-lg" onclick="clearCanvas()">↺ 清除重簽</button>
+          <button type="button" class="btn btn-primary btn-lg" onclick="confirmSignature()">✅ 確認簽名並送出</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 附件作業要點 -->
+    <section class="rules-accordion">
+      <button type="button" class="rules-toggle" onclick="toggleRules()">
+        <span>📎 附件：國家科學及技術委員會審查獎勵及補助案件迴避及保密作業要點（點擊展開／收合）</span>
+        <span id="rulesArrow">▼</span>
+      </button>
+      <div class="rules-content" id="rulesContent">
+        <h3>國家科學及技術委員會審查獎勵及補助案件迴避及保密作業要點</h3>
+        <p style="text-align: right; font-size: 13px; color: #4b5563;">111年7月28日科會綜字第1110048674號函修正</p>
+        <p><strong>一、(訂定目的)</strong> 國家科學及技術委員會（以下簡稱本會）為使各項獎勵及補助案件之審查作業，達到客觀、公正之目標，並建立審查作業迴避及保密之規範，特訂定本要點。</p>
+        <p><strong>二、(名詞定義)</strong> 本要點所稱審查作業相關人員，指本會各項獎勵及補助案件之審查人、本會一級單位主管以上人員及辦理審查作業單位之相關人員；所稱審查人，指審查各項獎勵及補助案件之學者專家。</p>
+        <p><strong>三、(審查作業應遵守原則)</strong> 審查作業相關人員應致力於客觀、公正、公開之審查程序，審查過程應不為或不接受任何請託、關說，確保審查作業之品質。</p>
+        <p><strong>四、(不當利益禁止)</strong> 審查作業相關人員不得藉由審查作業使本人或第三方獲取直接或間接之不當利益（如要求共同掛名主持、授權使用、合作研究）。</p>
+        <p><strong>五、(保密原則)</strong> 審查作業相關人員未經授權，不得將審查資料、審查會議討論過程之意見或結果洩漏予他人或作為審查工作範圍外之使用。</p>
+        <p><strong>六、(審查作業單位之承辦人員及審查人應迴避之關係)</strong><br>
+        遴選審查人時，應考量專長符合性、研究表現優良及是否有應迴避事由。<br>
+        審查人與申請人間有下列情形之一者，應自行迴避，不得參與審查、評分及投票：<br>
+        (一) 行政程序法第三十二條所定情形：<br>
+        　1. 本人或其配偶、前配偶、四親等內之血親或三親等內之姻親或曾有此關係者為事件之當事人時。<br>
+        　2. 本人或其配偶、前配偶，就該事件與當事人有共同權利人或共同義務人之關係者。<br>
+        　3. 現為或曾為該事件當事人之代理人、輔佐人者。<br>
+        　4. 於該事件，曾為證人、鑑定人者。<br>
+        (二) 任職同一系、所、科或相當層級單位。<br>
+        (三) 曾有指導博士、碩士論文之師生。<br>
+        (四) 近二年發表論文或研究成果之共同作者。<br>
+        (五) 近三年有共同執行研究計畫。<br>
+        (六) 審查人與申請人或其關係人間近三年曾有僱傭、委任或代理關係。<br>
+        (七) 審查人與申請人或其關係人間近三年曾有價格、利率等不符市場正常合理交易之財務往來。<br>
+        (八) 申請人或其關係人擔任審查人任職企業之董事、監察人或經理人。但以官股代表身分擔任董事或監察人者，不在此限。<br>
+        前項第六款至第八款所稱之關係人，指申請人之配偶或子女。<br>
+        本會得對審查人就第二項各款所列應自行迴避之情形有爭議或疑義者進行實質認定。<br>
+        審查作業單位相關人員與申請人間有第二項第一款、第三款及第四款所定情形者，應自行迴避。</p>
+        <p><strong>七、(產學類案件之企業迴避)</strong> 本會獎勵及補助產學類案件之審查人與實際參與補助案之企業負責人間有行政程序法第三十二條所定情形、曾有指導博碩士論文之師生關係、另一共同申請或執行研究計畫之關係、現有或三年內曾有僱傭、委任或代理關係者，應自行迴避。</p>
+        <p><strong>八～十二、(主管人員迴避揭露、計畫主持限制及專案審議機制)</strong> 依本會審查獎勵及補助案件迴避及保密作業要點第八點至第十二點規定辦理。</p>
+        <p><strong>十三、(違反要點應採取之措施)</strong> 違反迴避規定者本會應依職權命其迴避；違反保密原則者應採取適當補救措施；違反規定之審查人得中止其執行審查並重新審查；承辦單位相關人員視情節輕重依相關規定懲處。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 圖片預覽彈窗 -->
+  <div class="preview-modal" id="previewModal">
+    <div class="preview-card">
+      <div class="preview-header">
+        <span>🖼️ 切結書圖檔已產生</span>
+        <button type="button" class="btn btn-outline" style="padding: 4px 10px;" onclick="closePreviewModal()">✕ 關閉</button>
+      </div>
+      <div class="preview-tip">
+        系統已自動觸發下載；若手機瀏覽器未自動儲存，請直接「長按下方圖片」選擇「儲存影像／加入相簿」
+      </div>
+      <div class="preview-body">
+        <img id="previewImageResult" src="" alt="切結書匯出圖檔" />
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // 解析網址參數：若有 ?room=代碼 則自動進入「委員專屬簽到視角」
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoomId = urlParams.get('room');
+    const paramMeetingName = urlParams.get('name');
+    const paramMeetingDate = urlParams.get('date');
+
+    const isMemberView = Boolean(paramRoomId);
+    let currentRoomId = paramRoomId || 'DEFAULT_ROOM';
+
+    const ROOM_LIST_KEY = 'nstc_online_active_room_id';
+    function getRoomStorageKey(roomId) {
+      return `nstc_online_room_${roomId}`;
+    }
+
+    // 跨分頁即時廣播通道（方案 A 同步核心）
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('nstc_affidavit_sync') : null;
+
+    let roomState = {
+      roomId: currentRoomId,
+      meetingName: '',
+      meetingDate: '',
+      isClosed: false,
+      signatures: []
+    };
+
+    let isDrawing = false;
+    let hasStrokes = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    const canvas = document.getElementById('signatureCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function safeStorageGet(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+    }
+
+    function generateRoomCode() {
+      const now = new Date();
+      const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `${ymd}_${rand}`;
+    }
+
+    function buildShareUrl() {
+      const baseUrl = window.location.href.split('?')[0];
+      const params = new URLSearchParams();
+      params.set('room', roomState.roomId);
+      if (roomState.meetingName) params.set('name', roomState.meetingName);
+      if (roomState.meetingDate) params.set('date', roomState.meetingDate);
+      return `${baseUrl}?${params.toString()}`;
+    }
+
+    function saveAndBroadcastRoomState() {
+      safeStorageSet(getRoomStorageKey(roomState.roomId), JSON.stringify(roomState));
+      if (!isMemberView) {
+        safeStorageSet(ROOM_LIST_KEY, roomState.roomId);
+      }
+      if (syncChannel) {
+        syncChannel.postMessage({
+          type: 'ROOM_UPDATED',
+          roomId: roomState.roomId,
+          state: roomState
+        });
+      }
+    }
+
+    // 監聽來自其他分頁（委員端或承辦人端）的即時變更
+    if (syncChannel) {
+      syncChannel.onmessage = (event) => {
+        const msg = event.data;
+        if (msg && msg.type === 'ROOM_UPDATED' && msg.roomId === roomState.roomId) {
+          const prevCount = roomState.signatures.length;
+          roomState = msg.state;
+          applyStateToUI();
+          if (!isMemberView && roomState.signatures.length > prevCount) {
+            showToast(`🔔 收到新簽名！目前共 ${roomState.signatures.length} 位委員完成簽署`);
+          }
+        }
+      };
+    }
+
+    // 監聽 localStorage 跨分頁變更事件（雙重同步備援）
+    window.addEventListener('storage', (e) => {
+      if (e.key === getRoomStorageKey(roomState.roomId) && e.newValue) {
+        try {
+          roomState = JSON.parse(e.newValue);
+          applyStateToUI();
+        } catch (err) {}
+      }
+    });
+
+    function createNewMeetingRoom() {
+      const nameInput = document.getElementById('meetingNameInput');
+      const dateInput = document.getElementById('meetingDateInput');
+      const nameVal = nameInput.value.trim();
+      if (!nameVal) {
+        showToast('⚠️ 請先輸入「會議／審查案件名稱」再建立會議室');
+        nameInput.focus();
+        return;
+      }
+
+      if (roomState.signatures.length > 0) {
+        if (!confirm('建立新會議室將會切換為全新空白簽到場次（建議先下載目前場次的 PDF）。確定要建立新會議室嗎？')) {
+          return;
+        }
+      }
+
+      const newId = generateRoomCode();
+      currentRoomId = newId;
+      roomState = {
+        roomId: newId,
+        meetingName: nameVal,
+        meetingDate: dateInput.value,
+        isClosed: false,
+        signatures: []
+      };
+
+      saveAndBroadcastRoomState();
+      applyStateToUI();
+      showToast('✨ 已建立專屬線上會議室！請複製連結發送給委員');
+    }
+
+    function onAdminMetaChange() {
+      if (isMemberView) return;
+      roomState.meetingName = document.getElementById('meetingNameInput').value.trim();
+      roomState.meetingDate = document.getElementById('meetingDateInput').value;
+      saveAndBroadcastRoomState();
+      applyStateToUI();
+    }
+
+    function toggleRoomLock() {
+      if (isMemberView) return;
+      roomState.isClosed = !roomState.isClosed;
+      saveAndBroadcastRoomState();
+      applyStateToUI();
+      if (roomState.isClosed) {
+        showToast('🔒 已結束簽到並收回！委員端已鎖定無法再簽名');
+      } else {
+        showToast('🟢 已重新開放委員簽到');
+      }
+    }
+
+    function copyShareUrl() {
+      const input = document.getElementById('shareUrlInput');
+      input.select();
+      input.setSelectionRange(0, 99999);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(input.value).then(() => {
+          showToast('📋 已複製委員簽到連結！可直接貼給委員');
+        }).catch(() => {
+          document.execCommand('copy');
+          showToast('📋 已複製委員簽到連結！');
+        });
+      } else {
+        document.execCommand('copy');
+        showToast('📋 已複製委員簽到連結！');
+      }
+    }
+
+    function openMemberPreviewTab() {
+      const url = buildShareUrl();
+      window.open(url, '_blank');
+    }
+
+    function applyStateToUI() {
+      // 1. 套用視角模式（承辦人 vs 委員）
+      if (isMemberView) {
+        document.body.classList.add('is-member-view');
+        document.getElementById('adminBar').style.display = 'none';
+        document.getElementById('memberBar').style.display = 'block';
+        const mBar = document.getElementById('memberBar');
+        if (roomState.isClosed) {
+          mBar.classList.add('closed-mode');
+          document.getElementById('memberBarTitle').textContent = '🔒 本場線上會議簽到已結束並由承辦人收回';
+        } else {
+          mBar.classList.remove('closed-mode');
+          document.getElementById('memberBarTitle').textContent = `🟢 線上會議簽到中｜代碼：${roomState.roomId}`;
+        }
+        document.getElementById('memberBarCount').textContent = `累計簽署：${roomState.signatures.length} 人`;
+      } else {
+        document.body.classList.remove('is-member-view');
+        document.getElementById('adminBar').style.display = 'block';
+        document.getElementById('memberBar').style.display = 'none';
+
+        document.getElementById('signerCountBadge').textContent = `已收回：${roomState.signatures.length} 人`;
+        const statusBadge = document.getElementById('roomStatusBadge');
+        const lockBtn = document.getElementById('toggleLockBtn');
+        if (roomState.isClosed) {
+          statusBadge.textContent = '🔒 已收回鎖定';
+          statusBadge.className = 'badge-status closed';
+          lockBtn.innerHTML = '🔓 重新開放簽到';
+        } else {
+          statusBadge.textContent = '🟢 開放簽到中';
+          statusBadge.className = 'badge-status open';
+          lockBtn.innerHTML = '🔒 結束簽到並收回';
+        }
+
+        // 更新分享連結框
+        if (roomState.meetingName) {
+          document.getElementById('shareBox').classList.add('active');
+          document.getElementById('roomCodeLabel').textContent = `會議代碼：${roomState.roomId}`;
+          document.getElementById('shareUrlInput').value = buildShareUrl();
+        } else {
+          document.getElementById('shareBox').classList.remove('active');
+        }
+      }
+
+      // 2. 更新切結書本文會議名稱與民國日期
+      const nameDisplay = document.getElementById('meetingNameDisplay');
+      if (roomState.meetingName) {
+        nameDisplay.textContent = `「${roomState.meetingName}」`;
+        nameDisplay.className = 'meeting-highlight';
+      } else {
+        nameDisplay.textContent = '（請承辦人於上方設定會議名稱）';
+        nameDisplay.className = 'meeting-placeholder';
+      }
+
+      const rocDisplay = document.getElementById('rocDateDisplay');
+      if (roomState.meetingDate) {
+        const parts = roomState.meetingDate.split('-');
+        const rocYear = parseInt(parts[0], 10) - 1911;
+        const month = parseInt(parts[1], 10);
+        const day = parseInt(parts[2], 10);
+        rocDisplay.textContent = `中　華　民　國　${rocYear}　年　${month}　月　${day}　日`;
+      } else {
+        rocDisplay.textContent = '中　華　民　國　　　年　　　月　　　日';
+      }
+
+      // 3. 鎖定狀態控制手寫板
+      const padSection = document.getElementById('padSection');
+      if (roomState.isClosed) {
+        padSection.classList.add('locked-pad');
+      } else {
+        padSection.classList.remove('locked-pad');
+      }
+
+      // 4. 渲染 4 欄簽名格
+      renderSignatures();
+    }
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvasWrapper');
+      if (!wrapper) return;
+      const rect = wrapper.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+
+      let tempImg = null;
+      if (hasStrokes && canvas.width > 0 && canvas.height > 0) {
+        tempImg = canvas.toDataURL();
+      }
+
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.2;
+
+      if (tempImg) {
+        const img = new Image();
+        img.onload = () => { ctx.drawImage(img, 0, 0, rect.width, rect.height); };
+        img.src = tempImg;
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      if (roomState.isClosed) return;
+      e.preventDefault();
+      isDrawing = true;
+      hasStrokes = true;
+      document.getElementById('canvasWatermark').style.display = 'none';
+      const pos = getPointerPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing || roomState.isClosed) return;
+      e.preventDefault();
+      const pos = getPointerPos(e);
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      lastX = pos.x;
+      lastY = pos.y;
+    }
+
+    function endDraw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      isDrawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    canvas.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('mouseleave', endDraw);
+
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw, { passive: false });
+    canvas.addEventListener('touchcancel', endDraw, { passive: false });
+
+    function clearCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      hasStrokes = false;
+      document.getElementById('canvasWatermark').style.display = 'flex';
+    }
+
+    function getTrimmedSignatureDataURL() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      let minX = w, minY = h, maxX = 0, maxY = 0;
+      let found = false;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const alpha = imgData[(y * w + x) * 4 + 3];
+          if (alpha > 10) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            found = true;
+          }
+        }
+      }
+
+      if (!found) return null;
+
+      const pad = 16;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w, maxX + pad);
+      maxY = Math.min(h, maxY + pad);
+
+      const trimW = maxX - minX;
+      const trimH = maxY - minY;
+
+      const trimCanvas = document.createElement('canvas');
+      trimCanvas.width = trimW;
+      trimCanvas.height = trimH;
+      const trimCtx = trimCanvas.getContext('2d');
+      trimCtx.drawImage(canvas, minX, minY, trimW, trimH, 0, 0, trimW, trimH);
+
+      return trimCanvas.toDataURL('image/png');
+    }
+
+    function formatTimestamp(dateObj) {
+      const yyyy = dateObj.getFullYear();
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      const ss = String(dateObj.getSeconds()).padStart(2, '0');
+      return `${yyyy}/${mm}/${dd} ${hh}:${min}:${ss}`;
+    }
+
+    function confirmSignature() {
+      if (roomState.isClosed) {
+        showToast('🔒 本場次簽到已結束並收回');
+        return;
+      }
+      if (!hasStrokes) {
+        showToast('⚠️ 請先在簽名框內簽名後再按確認');
+        return;
+      }
+
+      const dataURL = getTrimmedSignatureDataURL();
+      if (!dataURL) {
+        showToast('⚠️ 未偵測到有效筆跡，請重新簽名');
+        return;
+      }
+
+      // 寫入前先讀取最新儲存狀態，避免多人同時送出覆蓋
+      const latestRaw = safeStorageGet(getRoomStorageKey(roomState.roomId));
+      if (latestRaw) {
+        try {
+          const latest = JSON.parse(latestRaw);
+          if (latest.isClosed) {
+            roomState = latest;
+            applyStateToUI();
+            showToast('🔒 本場次剛已由承辦人收回，無法再送出');
+            return;
+          }
+          roomState.signatures = latest.signatures || [];
+        } catch (e) {}
+      }
+
+      const now = new Date();
+      roomState.signatures.push({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        image: dataURL,
+        timestamp: formatTimestamp(now)
+      });
+
+      saveAndBroadcastRoomState();
+      applyStateToUI();
+      clearCanvas();
+      showToast(`✅ 簽名已同步送出！（目前共 ${roomState.signatures.length} 位完成簽署）`);
+    }
+
+    function renderSignatures() {
+      const grid = document.getElementById('signatureGrid');
+      grid.innerHTML = '';
+
+      if (roomState.signatures.length === 0) {
+        grid.innerHTML = '<div class="empty-grid-hint">尚無委員簽署紀錄，請於下方手寫板簽名後按「確認簽名並送出」</div>';
+        return;
+      }
+
+      roomState.signatures.forEach((sig, index) => {
+        const cell = document.createElement('div');
+        cell.className = 'signature-cell';
+        cell.innerHTML = `
+          <span class="cell-index">#${index + 1}</span>
+          <img src="${sig.image}" alt="簽名 ${index + 1}" />
+          <span class="cell-timestamp">${sig.timestamp}</span>
+          <button type="button" class="cell-delete" title="刪除此筆簽名" onclick="deleteSingleSignature(${index})">×</button>
+        `;
+        grid.appendChild(cell);
+      });
+    }
+
+    function deleteSingleSignature(index) {
+      if (isMemberView) return;
+      if (confirm(`確定要刪除第 ${index + 1} 格的簽名紀錄嗎？`)) {
+        roomState.signatures.splice(index, 1);
+        saveAndBroadcastRoomState();
+        applyStateToUI();
+        showToast('🗑️ 已移除該筆簽名');
+      }
+    }
+
+    function clearAllRecords() {
+      if (isMemberView) return;
+      if (roomState.signatures.length === 0) {
+        showToast('目前沒有簽名紀錄可清空');
+        return;
+      }
+      if (confirm(`確定要清空本場次全部 ${roomState.signatures.length} 筆簽名紀錄嗎？（建議先下載 PDF 歸檔後再清空）`)) {
+        roomState.signatures = [];
+        saveAndBroadcastRoomState();
+        applyStateToUI();
+        clearCanvas();
+        showToast('✅ 已清空本場次簽名紀錄');
+      }
+    }
+
+    function toggleSetupPanel() {
+      const panel = document.getElementById('setupPanel');
+      panel.classList.toggle('hidden');
+    }
+
+    function toggleRules() {
+      const content = document.getElementById('rulesContent');
+      const arrow = document.getElementById('rulesArrow');
+      const isOpen = content.classList.toggle('open');
+      arrow.textContent = isOpen ? '▲' : '▼';
+    }
+
+    function getExportFilename(ext) {
+      const meetingName = roomState.meetingName || '線上審查會議';
+      const dateStr = roomState.meetingDate || new Date().toISOString().slice(0, 10);
+      const safeName = meetingName.replace(/[\\/:*?"<>|]/g, '_');
+      return `利益迴避及保密切結書_${safeName}_${dateStr}.${ext}`;
+    }
+
+    function addPlaceholderFillerCells(cols) {
+      const grid = document.getElementById('signatureGrid');
+      const count = roomState.signatures.length;
+      if (count === 0) return [];
+      const remainder = count % cols;
+      if (remainder === 0) return [];
+      const needed = cols - remainder;
+      const fillers = [];
+      for (let i = 0; i < needed; i++) {
+        const filler = document.createElement('div');
+        filler.className = 'signature-cell export-filler-cell';
+        filler.innerHTML = '';
+        grid.appendChild(filler);
+        fillers.push(filler);
+      }
+      return fillers;
+    }
+
+    async function captureDocumentWithSafeBreaks() {
+      if (typeof html2canvas === 'undefined') {
+        throw new Error('繪圖元件尚未載入完成，請確認網路連線後再試。');
+      }
+
+      const now = new Date();
+      const exportStamp = formatTimestamp(now);
+      document.getElementById('exportCountText').textContent = `總計簽署人數：${roomState.signatures.length} 人`;
+      document.getElementById('exportTimeText').textContent = `承辦人匯出時間：${exportStamp}`;
+
+      const sheet = document.getElementById('documentSheet');
+      const fillers = addPlaceholderFillerCells(4);
+      sheet.classList.add('exporting-mode');
+
+      await new Promise(resolve => setTimeout(resolve, 90));
+
+      const scale = 2.2;
+      const sheetRect = sheet.getBoundingClientRect();
+
+      const safeBreakPoints = [];
+      const cells = Array.from(sheet.querySelectorAll('.signature-cell'));
+      cells.forEach(cell => {
+        const rect = cell.getBoundingClientRect();
+        const bottomPx = Math.round((rect.bottom - sheetRect.top) * scale);
+        if (!safeBreakPoints.includes(bottomPx)) {
+          safeBreakPoints.push(bottomPx);
+        }
+      });
+
+      const dateEl = document.getElementById('rocDateDisplay');
+      if (dateEl) {
+        const dRect = dateEl.getBoundingClientRect();
+        safeBreakPoints.push(Math.round((dRect.top - sheetRect.top) * scale));
+        safeBreakPoints.push(Math.round((dRect.bottom - sheetRect.top) * scale));
+      }
+
+      safeBreakPoints.sort((a, b) => a - b);
+
+      try {
+        const renderedCanvas = await html2canvas(sheet, {
+          scale: scale,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false
+        });
+        return { renderedCanvas, safeBreakPoints };
+      } finally {
+        fillers.forEach(el => el.remove());
+        sheet.classList.remove('exporting-mode');
+      }
+    }
+
+    async function directDownloadPDF() {
+      const btn = document.getElementById('downloadPdfBtn');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ 產生 PDF 中...';
+
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('PDF 元件尚未載入完成，請稍候再試。');
+        }
+
+        const { renderedCanvas, safeBreakPoints } = await captureDocumentWithSafeBreaks();
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const marginX = 8;
+        const marginY = 10;
+        const usableWidthMM = pageWidth - marginX * 2;
+        const usableHeightMM = pageHeight - marginY * 2;
+
+        const pxPerMM = renderedCanvas.width / usableWidthMM;
+        const maxPageHeightPx = Math.floor(usableHeightMM * pxPerMM);
+
+        let currentY = 0;
+        let pageIndex = 0;
+
+        while (currentY < renderedCanvas.height - 2) {
+          let targetEndY = currentY + maxPageHeightPx;
+
+          if (targetEndY >= renderedCanvas.height) {
+            targetEndY = renderedCanvas.height;
+          } else {
+            const validBreaks = safeBreakPoints.filter(y => y > currentY + 120 && y <= targetEndY);
+            if (validBreaks.length > 0) {
+              targetEndY = validBreaks[validBreaks.length - 1];
+            }
+          }
+
+          const sliceHeightPx = targetEndY - currentY;
+          if (sliceHeightPx <= 0) break;
+
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = renderedCanvas.width;
+          pageCanvas.height = sliceHeightPx;
+          const pageCtx = pageCanvas.getContext('2d');
+          pageCtx.fillStyle = '#ffffff';
+          pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+          pageCtx.drawImage(
+            renderedCanvas,
+            0, currentY, renderedCanvas.width, sliceHeightPx,
+            0, 0, renderedCanvas.width, sliceHeightPx
+          );
+
+          const sliceImgData = pageCanvas.toDataURL('image/jpeg', 0.95);
+          const sliceHeightMM = sliceHeightPx / pxPerMM;
+
+          if (pageIndex > 0) {
+            pdf.addPage();
+          }
+          pdf.addImage(sliceImgData, 'JPEG', marginX, marginY, usableWidthMM, sliceHeightMM);
+
+          currentY = targetEndY;
+          pageIndex++;
+        }
+
+        pdf.save(getExportFilename('pdf'));
+        showToast(`✅ PDF 已產生（共 ${pageIndex} 頁，已自動對齊表格分頁）`);
+      } catch (err) {
+        alert('PDF 產生失敗：' + err.message + '\n建議您可改用右側「另存圖檔」功能保存。');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+    async function directDownloadImage() {
+      const btn = document.getElementById('downloadImgBtn');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ 產生圖檔中...';
+
+      try {
+        const { renderedCanvas } = await captureDocumentWithSafeBreaks();
+        const pngDataUrl = renderedCanvas.toDataURL('image/png');
+
+        const link = document.createElement('a');
+        link.download = getExportFilename('png');
+        link.href = pngDataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        document.getElementById('previewImageResult').src = pngDataUrl;
+        document.getElementById('previewModal').classList.add('open');
+        showToast('✅ 圖檔已產生！可直接下載或長按圖片儲存');
+      } catch (err) {
+        alert('圖檔產生失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+    function closePreviewModal() {
+      document.getElementById('previewModal').classList.remove('open');
+    }
+
+    function initApp() {
+      const today = new Date();
+      const defaultDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+      if (isMemberView) {
+        // 委員端：載入該會議室狀態，若無則帶入網址參數
+        const savedRaw = safeStorageGet(getRoomStorageKey(currentRoomId));
+        if (savedRaw) {
+          try {
+            roomState = JSON.parse(savedRaw);
+          } catch (e) {}
+        }
+        roomState.roomId = currentRoomId;
+        if (!roomState.meetingName && paramMeetingName) roomState.meetingName = paramMeetingName;
+        if (!roomState.meetingDate) roomState.meetingDate = paramMeetingDate || defaultDate;
+      } else {
+        // 承辦人端：載入上次使用的會議室
+        const lastRoomId = safeStorageGet(ROOM_LIST_KEY);
+        if (lastRoomId) {
+          currentRoomId = lastRoomId;
+          const savedRaw = safeStorageGet(getRoomStorageKey(currentRoomId));
+          if (savedRaw) {
+            try {
+              roomState = JSON.parse(savedRaw);
+            } catch (e) {}
+          }
+        } else {
+          currentRoomId = generateRoomCode();
+          roomState.roomId = currentRoomId;
+        }
+        if (!roomState.meetingDate) roomState.meetingDate = defaultDate;
+
+        document.getElementById('meetingNameInput').value = roomState.meetingName || '';
+        document.getElementById('meetingDateInput').value = roomState.meetingDate;
+      }
+
+      applyStateToUI();
+      resizeCanvas();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
