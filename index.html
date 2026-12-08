@@ -319,7 +319,7 @@
       display: none !important;
     }
 
-    /* 現場平板傳閱精簡模式 */
+    /* 現場平板傳閱模式（鎖定為純淨傳閱版面，不可切換回線上模式，要點改由右上角彈窗查閱） */
     body.tablet-pass-mode .roc-date-line,
     body.tablet-pass-mode .rules-accordion,
     body.tablet-pass-mode .my-receipt-box {
@@ -1006,8 +1006,8 @@
     <div class="member-bar-inner">
       <span id="memberBarTitle">🟢 線上審查會議｜利益迴避及保密切結書簽署</span>
       <div class="member-bar-right">
-        <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12.5px;" id="togglePassModeBtn" onclick="toggleTabletPassMode()">
-          📱 切換現場平板傳閱模式
+        <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12.5px; display: none;" id="openRulesModalBtn" onclick="openRulesModal()">
+          📎 檢視作業要點
         </button>
       </div>
     </div>
@@ -1083,7 +1083,7 @@
       </div>
     </section>
 
-    <!-- 附件作業要點 -->
+    <!-- 附件作業要點（遠端委員與承辦人頁面底部折疊區塊） -->
     <section class="rules-accordion">
       <button type="button" class="rules-toggle" onclick="toggleRules()">
         <span>📎 附件：國家科學及技術委員會審查獎勵及補助案件迴避及保密作業要點（點擊展開／收合）</span>
@@ -1121,6 +1121,45 @@
       </div>
     </section>
   </main>
+
+  <!-- 作業要點彈出視窗（供現場平板傳閱模式隨時查閱，不跳離簽名畫面） -->
+  <div class="preview-modal" id="rulesModal" onclick="if(event.target===this) closeRulesModal()">
+    <div class="preview-card" style="max-width: 720px;">
+      <div class="preview-header" style="background: #065f46;">
+        <span>📎 國家科學及技術委員會審查獎勵及補助案件迴避及保密作業要點</span>
+        <button type="button" class="btn btn-outline" style="padding: 4px 10px;" onclick="closeRulesModal()">✕ 關閉</button>
+      </div>
+      <div class="rules-content open" style="max-height: 75vh; border-top: none;">
+        <p style="text-align: right; font-size: 13px; color: #4b5563; margin-top: 0;">111年7月28日科會綜字第1110048674號函修正</p>
+        <p><strong>一、(訂定目的)</strong> 國家科學及技術委員會（以下簡稱本會）為使各項獎勵及補助案件之審查作業，達到客觀、公正之目標，並建立審查作業迴避及保密之規範，特訂定本要點。</p>
+        <p><strong>二、(名詞定義)</strong> 本要點所稱審查作業相關人員，指本會各項獎勵及補助案件之審查人、本會一級單位主管以上人員及辦理審查作業單位之相關人員；所稱審查人，指審查各項獎勵及補助案件之學者專家。</p>
+        <p><strong>三、(審查作業應遵守原則)</strong> 審查作業相關人員應致力於客觀、公正、公開之審查程序，審查過程應不為或不接受任何請託、關說，確保審查作業之品質。</p>
+        <p><strong>四、(不當利益禁止)</strong> 審查作業相關人員不得藉由審查作業使本人或第三方獲取直接或間接之不當利益（如要求共同掛名主持、授權使用、合作研究）。</p>
+        <p><strong>五、(保密原則)</strong> 審查作業相關人員未經授權，不得將審查資料、審查會議討論過程之意見或結果洩漏予他人或作為審查工作範圍外之使用。</p>
+        <p><strong>六、(審查作業單位之承辦人員及審查人應迴避之關係)</strong><br>
+        遴選審查人時，應考量專長符合性、研究表現優良及是否有應迴避事由。<br>
+        審查人與申請人間有下列情形之一者，應自行迴避，不得參與審查、評分及投票：<br>
+        (一) 行政程序法第三十二條所定情形：<br>
+        　1. 本人或其配偶、前配偶、四親等內之血親或三親等內之姻親或曾有此關係者為事件之當事人時。<br>
+        　2. 本人或其配偶、前配偶，就該事件與當事人有共同權利人或共同義務人之關係者。<br>
+        　3. 現為或曾為該事件當事人之代理人、輔佐人者。<br>
+        　4. 於該事件，曾為證人、鑑定人者。<br>
+        (二) 任職同一系、所、科或相當層級單位。<br>
+        (三) 曾有指導博士、碩士論文之師生。<br>
+        (四) 近二年發表論文或研究成果之共同作者。<br>
+        (五) 近三年有共同執行研究計畫。<br>
+        (六) 審查人與申請人或其關係人間近三年曾有僱傭、委任或代理關係。<br>
+        (七) 審查人與申請人或其關係人間近三年曾有價格、利率等不符市場正常合理交易之財務往來。<br>
+        (八) 申請人或其關係人擔任審查人任職企業之董事、監察人或經理人。但以官股代表身分擔任董事或監察人者，不在此限。<br>
+        前項第六款至第八款所稱之關係人，指申請人之配偶或子女。<br>
+        本會得對審查人就第二項各款所列應自行迴避之情形有爭議或疑義者進行實質認定。<br>
+        審查作業單位相關人員與申請人間有第二項第一款、第三款及第四款所定情形者，應自行迴避。</p>
+        <p><strong>七、(產學類案件之企業迴避)</strong> 本會獎勵及補助產學類案件之審查人與實際參與補助案之企業負責人間有行政程序法第三十二條所定情形、曾有指導博碩士論文之師生關係、另一共同申請或執行研究計畫之關係、現有或三年內曾有僱傭、委任或代理關係者，應自行迴避。</p>
+        <p><strong>八～十二、(主管人員迴避揭露、計畫主持限制及專案審議機制)</strong> 依本會審查獎勵及補助案件迴避及保密作業要點第八點至第十二點規定辦理。</p>
+        <p><strong>十三、(違反要點應採取之措施)</strong> 違反迴避規定者本會應依職權命其迴避；違反保密原則者應採取適當補救措施；違反規定之審查人得中止其執行審查並重新審查；承辦單位相關人員視情節輕重依相關規定懲處。</p>
+      </div>
+    </div>
+  </div>
 
   <!-- 專屬會議網址與 QR Code 彈出視窗 -->
   <div class="preview-modal" id="linkModal" onclick="if(event.target===this) closeLinkModal()">
@@ -1186,8 +1225,8 @@
     const FIREBASE_DB_URL = 'https://nstc-online-sign-default-rtdb.asia-southeast1.firebasedatabase.app';
 
     const urlParams = new URLSearchParams(window.location.search);
-    const paramRoomId = urlParams.get('room');   // 委員端參數
-    const paramHostId = urlParams.get('host');   // 承辦人端鎖定參數
+    const paramRoomId = urlParams.get('room');
+    const paramHostId = urlParams.get('host');
     const paramMeetingName = urlParams.get('name');
     const paramMeetingDate = urlParams.get('date');
     const paramMode = urlParams.get('mode');
@@ -1226,10 +1265,6 @@
 
     function safeStorageSet(key, val) {
       try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
-    }
-
-    function safeStorageRemove(key) {
-      try { localStorage.removeItem(key); } catch (e) {}
     }
 
     function syncHostUrlState(roomId) {
@@ -1563,6 +1598,14 @@
       document.getElementById('linkModal').classList.remove('open');
     }
 
+    function openRulesModal() {
+      document.getElementById('rulesModal').classList.add('open');
+    }
+
+    function closeRulesModal() {
+      document.getElementById('rulesModal').classList.remove('open');
+    }
+
     function copyModalShareUrl() {
       const urlText = document.getElementById('modalShareUrlBox').textContent;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1597,7 +1640,6 @@
         return;
       }
 
-      // 無論簽名人數是否為 0，只要當前已經有一個建立好的會議室，就必須跳出確認提醒，避免誤按導致代碼跳號
       if (currentRoomId) {
         const msg = roomState.signatures.length > 0
           ? `⚠️ 目前已有進行中的會議室【代碼：${currentRoomId}】，且已收回 ${roomState.signatures.length} 筆簽名！\n\n建立「新會議室」將會產生一組全新的網址與 QR Code（原本分享給委員的舊連結將不會同步到此新場次）。\n\n確定要開新場次嗎？`
@@ -1636,7 +1678,6 @@
       lastRenderedQrUrl = '';
       applyStateToUI();
 
-      // 只有在已經建立會議室之後，修改名稱或日期才會自動同步到同一組雲端代碼，絕對不會改變代碼
       if (currentRoomId) {
         clearTimeout(metaDebounceTimer);
         metaDebounceTimer = setTimeout(() => {
@@ -1679,25 +1720,14 @@
       if (url) window.open(url, '_blank');
     }
 
-    function toggleTabletPassMode() {
-      isTabletPassMode = !isTabletPassMode;
-      applyTabletPassModeUI();
-      resizeCanvas();
-      if (isTabletPassMode) {
-        showToast('📱 已切換為「現場平板傳閱模式」');
-      } else {
-        showToast('📄 已切換為「完整切結書檢視模式」');
-      }
-    }
-
     function applyTabletPassModeUI() {
-      const btn = document.getElementById('togglePassModeBtn');
+      const rulesBtn = document.getElementById('openRulesModalBtn');
       if (isTabletPassMode) {
         document.body.classList.add('tablet-pass-mode');
-        if (btn) btn.textContent = '📄 顯示完整切結書與要點';
+        if (rulesBtn) rulesBtn.style.display = 'inline-flex';
       } else {
         document.body.classList.remove('tablet-pass-mode');
-        if (btn) btn.textContent = '📱 切換現場平板傳閱模式';
+        if (rulesBtn) rulesBtn.style.display = 'none';
       }
     }
 
@@ -2295,7 +2325,6 @@
         roomState.meetingName = paramMeetingName || '';
         roomState.meetingDate = paramMeetingDate || defaultDate;
       } else {
-        // 優先從網址的 ?host= 恢復鎖定的會議代碼，其次才看 localStorage；若都沒有則保持未建立狀態（不自動亂跳新代碼）
         const savedRoomId = paramHostId || safeStorageGet(LAST_ROOM_KEY) || '';
         if (savedRoomId) {
           currentRoomId = savedRoomId;
