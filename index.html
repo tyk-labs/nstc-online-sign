@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>國科會審查獎勵及補助案件 利益迴避及保密切結書（線上會議同步版）</title>
+  <title>國科會審查獎勵及補助案件 利益迴避及保密切結書（線上雲端同步版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
@@ -88,6 +88,14 @@
     .badge-status.closed {
       background: #dc2626;
       color: #fff;
+    }
+
+    .cloud-indicator {
+      font-size: 11.5px;
+      color: #93c5fd;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
     .admin-controls {
@@ -699,9 +707,10 @@
   <header class="admin-bar" id="adminBar">
     <div class="admin-bar-inner">
       <div class="admin-title">
-        <span>線上會議切結書（承辦人主控台）</span>
+        <span>線上會議切結書（雲端主控台）</span>
         <span class="badge-count" id="signerCountBadge">已收回：0 人</span>
         <span class="badge-status open" id="roomStatusBadge">🟢 開放簽到中</span>
+        <span class="cloud-indicator" id="cloudSyncStatus">☁️ 雲端連線中...</span>
       </div>
       <div class="admin-controls">
         <button type="button" class="btn btn-outline" onclick="toggleSetupPanel()">🔗 會議室連結設定</button>
@@ -717,11 +726,11 @@
       <div class="setup-row">
         <div class="form-group">
           <label for="meetingNameInput">1. 輸入本場會議／審查案件名稱</label>
-          <input type="text" id="meetingNameInput" placeholder="例如：115年度○○學門專題研究計畫線上複審會議" oninput="onAdminMetaChange()" />
+          <input type="text" id="meetingNameInput" placeholder="例如：115年度○○學門專題研究計畫線上複審會議" oninput="onAdminMetaInput()" />
         </div>
         <div class="form-group">
           <label for="meetingDateInput">2. 會議日期</label>
-          <input type="date" id="meetingDateInput" onchange="onAdminMetaChange()" />
+          <input type="date" id="meetingDateInput" onchange="onAdminMetaInput()" />
         </div>
         <div>
           <button type="button" class="btn btn-primary" onclick="createNewMeetingRoom()">✨ 建立新會議室並產生連結</button>
@@ -730,13 +739,13 @@
 
       <div class="share-box" id="shareBox">
         <div class="share-box-header">
-          <span>📢 專屬委員簽到網址已就緒（請複製發送給與會委員）：</span>
+          <span>📢 專屬委員簽到網址已同步至雲端（可發送給任何地點的委員手機／平板）：</span>
           <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
         </div>
         <div class="share-url-row">
           <input type="text" class="share-url-input" id="shareUrlInput" readonly onclick="this.select()" />
           <button type="button" class="btn btn-success" onclick="copyShareUrl()">📋 複製連結</button>
-          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab()">🧪 開啟模擬委員分頁測試</button>
+          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab()">🧪 開啟委員視角測試</button>
         </div>
       </div>
     </div>
@@ -746,7 +755,7 @@
   <header class="member-bar" id="memberBar">
     <div class="member-bar-inner">
       <span id="memberBarTitle">🟢 線上審查會議｜利益迴避及保密切結書簽署</span>
-      <span id="memberBarCount">目前累計簽署：0 人</span>
+      <span id="memberBarCount">雲端累計簽署：0 人</span>
     </div>
   </header>
 
@@ -803,7 +812,7 @@
 
         <div class="pad-actions">
           <button type="button" class="btn btn-warning btn-lg" onclick="clearCanvas()">↺ 清除重簽</button>
-          <button type="button" class="btn btn-primary btn-lg" onclick="confirmSignature()">✅ 確認簽名並送出</button>
+          <button type="button" class="btn btn-primary btn-lg" id="submitSigBtn" onclick="confirmSignature()">✅ 確認簽名並送出</button>
         </div>
       </div>
     </section>
@@ -866,31 +875,29 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // 解析網址參數：若有 ?room=代碼 則自動進入「委員專屬簽到視角」
+    // Firebase Realtime Database 專屬雲端連線網址
+    const FIREBASE_DB_URL = 'https://nstc-online-sign-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+    // 解析網址參數：若有 ?room=代碼 則進入「委員專屬簽到視角」
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoomId = urlParams.get('room');
     const paramMeetingName = urlParams.get('name');
     const paramMeetingDate = urlParams.get('date');
 
     const isMemberView = Boolean(paramRoomId);
-    let currentRoomId = paramRoomId || 'DEFAULT_ROOM';
-
-    const ROOM_LIST_KEY = 'nstc_online_active_room_id';
-    function getRoomStorageKey(roomId) {
-      return `nstc_online_room_${roomId}`;
-    }
-
-    // 跨分頁即時廣播通道（方案 A 同步核心）
-    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('nstc_affidavit_sync') : null;
+    const LAST_ROOM_KEY = 'nstc_firebase_last_room_id';
+    let currentRoomId = paramRoomId || '';
 
     let roomState = {
       roomId: currentRoomId,
       meetingName: '',
       meetingDate: '',
       isClosed: false,
-      signatures: []
+      signatures: [] // 陣列元素包含 { key, image, timestamp, createdAt }
     };
 
+    let pollTimer = null;
+    let metaDebounceTimer = null;
     let isDrawing = false;
     let hasStrokes = false;
     let lastX = 0;
@@ -923,46 +930,109 @@
       return `${baseUrl}?${params.toString()}`;
     }
 
-    function saveAndBroadcastRoomState() {
-      safeStorageSet(getRoomStorageKey(roomState.roomId), JSON.stringify(roomState));
-      if (!isMemberView) {
-        safeStorageSet(ROOM_LIST_KEY, roomState.roomId);
+    // --- Firebase REST API 雲端通訊層 ---
+    async function firebaseRequest(path, method = 'GET', body = null) {
+      const url = `${FIREBASE_DB_URL}${path}.json`;
+      const options = {
+        method,
+        headers: { 'Content-Type': 'application/json' }
+      };
+      if (body !== null) {
+        options.body = JSON.stringify(body);
       }
-      if (syncChannel) {
-        syncChannel.postMessage({
-          type: 'ROOM_UPDATED',
-          roomId: roomState.roomId,
-          state: roomState
-        });
+      const res = await fetch(url, options);
+      if (!res.ok) {
+        throw new Error(`雲端連線異常 (HTTP ${res.status})`);
       }
+      return await res.json();
     }
 
-    // 監聽來自其他分頁（委員端或承辦人端）的即時變更
-    if (syncChannel) {
-      syncChannel.onmessage = (event) => {
-        const msg = event.data;
-        if (msg && msg.type === 'ROOM_UPDATED' && msg.roomId === roomState.roomId) {
-          const prevCount = roomState.signatures.length;
-          roomState = msg.state;
-          applyStateToUI();
-          if (!isMemberView && roomState.signatures.length > prevCount) {
-            showToast(`🔔 收到新簽名！目前共 ${roomState.signatures.length} 位委員完成簽署`);
+    async function syncFromCloud(showNotificationOnNew = true) {
+      if (!currentRoomId) return;
+      try {
+        const data = await firebaseRequest(`/rooms/${currentRoomId}`, 'GET');
+        const cloudIndicator = document.getElementById('cloudSyncStatus');
+        if (cloudIndicator) cloudIndicator.textContent = '☁️ 雲端已同步';
+
+        if (!data) {
+          // 若雲端尚未建立該房間，且為委員端則套用網址參數
+          if (isMemberView) {
+            if (paramMeetingName) roomState.meetingName = paramMeetingName;
+            if (paramMeetingDate) roomState.meetingDate = paramMeetingDate;
+            applyStateToUI();
+          }
+          return;
+        }
+
+        const prevCount = roomState.signatures.length;
+        const prevClosed = roomState.isClosed;
+
+        roomState.meetingName = data.meetingName || roomState.meetingName || '';
+        roomState.meetingDate = data.meetingDate || roomState.meetingDate || '';
+        roomState.isClosed = Boolean(data.isClosed);
+
+        // 將 Firebase 的物件格式轉換為依簽署先後排序的陣列
+        const sigObj = data.signatures || {};
+        const sigList = Object.keys(sigObj).map(key => ({
+          key: key,
+          image: sigObj[key].image,
+          timestamp: sigObj[key].timestamp,
+          createdAt: sigObj[key].createdAt || 0
+        }));
+        sigList.sort((a, b) => a.createdAt - b.createdAt);
+        roomState.signatures = sigList;
+
+        // 承辦人端若輸入框為空則同步填入雲端名稱
+        if (!isMemberView) {
+          const nameInput = document.getElementById('meetingNameInput');
+          if (!nameInput.value && roomState.meetingName) {
+            nameInput.value = roomState.meetingName;
+          }
+          if (roomState.meetingDate) {
+            document.getElementById('meetingDateInput').value = roomState.meetingDate;
           }
         }
-      };
+
+        applyStateToUI();
+
+        if (showNotificationOnNew && !isMemberView && roomState.signatures.length > prevCount) {
+          showToast(`🔔 收到新簽名！目前共 ${roomState.signatures.length} 位委員完成簽署`);
+        }
+        if (isMemberView && !prevClosed && roomState.isClosed) {
+          showToast('🔒 承辦人已結束本場簽到並收回');
+        }
+      } catch (err) {
+        const cloudIndicator = document.getElementById('cloudSyncStatus');
+        if (cloudIndicator) cloudIndicator.textContent = '⚠️ 雲端重連中...';
+      }
     }
 
-    // 監聽 localStorage 跨分頁變更事件（雙重同步備援）
-    window.addEventListener('storage', (e) => {
-      if (e.key === getRoomStorageKey(roomState.roomId) && e.newValue) {
-        try {
-          roomState = JSON.parse(e.newValue);
-          applyStateToUI();
-        } catch (err) {}
-      }
-    });
+    function startCloudPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      // 每 2 秒自動與雲端資料庫同步一次
+      pollTimer = setInterval(() => {
+        syncFromCloud(true);
+      }, 2000);
+    }
 
-    function createNewMeetingRoom() {
+    async function pushMetaToCloud() {
+      if (isMemberView || !currentRoomId) return;
+      try {
+        await firebaseRequest(`/rooms/${currentRoomId}`, 'PATCH', {
+          roomId: currentRoomId,
+          meetingName: roomState.meetingName,
+          meetingDate: roomState.meetingDate,
+          isClosed: roomState.isClosed,
+          updatedAt: Date.now()
+        });
+        const cloudIndicator = document.getElementById('cloudSyncStatus');
+        if (cloudIndicator) cloudIndicator.textContent = '☁️ 雲端已同步';
+      } catch (err) {
+        showToast('⚠️ 雲端儲存失敗，請檢查網路連線');
+      }
+    }
+
+    async function createNewMeetingRoom() {
       const nameInput = document.getElementById('meetingNameInput');
       const dateInput = document.getElementById('meetingDateInput');
       const nameVal = nameInput.value.trim();
@@ -973,13 +1043,15 @@
       }
 
       if (roomState.signatures.length > 0) {
-        if (!confirm('建立新會議室將會切換為全新空白簽到場次（建議先下載目前場次的 PDF）。確定要建立新會議室嗎？')) {
+        if (!confirm('建立新會議室將會產生全新的空白場次連結（建議先下載目前場次的 PDF）。確定要建立新會議室嗎？')) {
           return;
         }
       }
 
       const newId = generateRoomCode();
       currentRoomId = newId;
+      safeStorageSet(LAST_ROOM_KEY, newId);
+
       roomState = {
         roomId: newId,
         meetingName: nameVal,
@@ -988,26 +1060,30 @@
         signatures: []
       };
 
-      saveAndBroadcastRoomState();
       applyStateToUI();
-      showToast('✨ 已建立專屬線上會議室！請複製連結發送給委員');
+      await pushMetaToCloud();
+      showToast('✨ 已建立雲端專屬會議室！請複製連結發送給委員');
     }
 
-    function onAdminMetaChange() {
+    function onAdminMetaInput() {
       if (isMemberView) return;
       roomState.meetingName = document.getElementById('meetingNameInput').value.trim();
       roomState.meetingDate = document.getElementById('meetingDateInput').value;
-      saveAndBroadcastRoomState();
       applyStateToUI();
+
+      clearTimeout(metaDebounceTimer);
+      metaDebounceTimer = setTimeout(() => {
+        pushMetaToCloud();
+      }, 600);
     }
 
-    function toggleRoomLock() {
+    async function toggleRoomLock() {
       if (isMemberView) return;
       roomState.isClosed = !roomState.isClosed;
-      saveAndBroadcastRoomState();
       applyStateToUI();
+      await pushMetaToCloud();
       if (roomState.isClosed) {
-        showToast('🔒 已結束簽到並收回！委員端已鎖定無法再簽名');
+        showToast('🔒 已結束簽到並收回！所有委員端已同步鎖定');
       } else {
         showToast('🟢 已重新開放委員簽到');
       }
@@ -1019,7 +1095,7 @@
       input.setSelectionRange(0, 99999);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(input.value).then(() => {
-          showToast('📋 已複製委員簽到連結！可直接貼給委員');
+          showToast('📋 已複製委員簽到連結！可直接傳給任何裝置的委員');
         }).catch(() => {
           document.execCommand('copy');
           showToast('📋 已複製委員簽到連結！');
@@ -1036,7 +1112,6 @@
     }
 
     function applyStateToUI() {
-      // 1. 套用視角模式（承辦人 vs 委員）
       if (isMemberView) {
         document.body.classList.add('is-member-view');
         document.getElementById('adminBar').style.display = 'none';
@@ -1049,7 +1124,7 @@
           mBar.classList.remove('closed-mode');
           document.getElementById('memberBarTitle').textContent = `🟢 線上會議簽到中｜代碼：${roomState.roomId}`;
         }
-        document.getElementById('memberBarCount').textContent = `累計簽署：${roomState.signatures.length} 人`;
+        document.getElementById('memberBarCount').textContent = `雲端累計簽署：${roomState.signatures.length} 人`;
       } else {
         document.body.classList.remove('is-member-view');
         document.getElementById('adminBar').style.display = 'block';
@@ -1068,7 +1143,6 @@
           lockBtn.innerHTML = '🔒 結束簽到並收回';
         }
 
-        // 更新分享連結框
         if (roomState.meetingName) {
           document.getElementById('shareBox').classList.add('active');
           document.getElementById('roomCodeLabel').textContent = `會議代碼：${roomState.roomId}`;
@@ -1078,7 +1152,6 @@
         }
       }
 
-      // 2. 更新切結書本文會議名稱與民國日期
       const nameDisplay = document.getElementById('meetingNameDisplay');
       if (roomState.meetingName) {
         nameDisplay.textContent = `「${roomState.meetingName}」`;
@@ -1099,7 +1172,6 @@
         rocDisplay.textContent = '中　華　民　國　　　年　　　月　　　日';
       }
 
-      // 3. 鎖定狀態控制手寫板
       const padSection = document.getElementById('padSection');
       if (roomState.isClosed) {
         padSection.classList.add('locked-pad');
@@ -1107,7 +1179,6 @@
         padSection.classList.remove('locked-pad');
       }
 
-      // 4. 渲染 4 欄簽名格
       renderSignatures();
     }
 
@@ -1250,7 +1321,7 @@
       return `${yyyy}/${mm}/${dd} ${hh}:${min}:${ss}`;
     }
 
-    function confirmSignature() {
+    async function confirmSignature() {
       if (roomState.isClosed) {
         showToast('🔒 本場次簽到已結束並收回');
         return;
@@ -1266,32 +1337,50 @@
         return;
       }
 
-      // 寫入前先讀取最新儲存狀態，避免多人同時送出覆蓋
-      const latestRaw = safeStorageGet(getRoomStorageKey(roomState.roomId));
-      if (latestRaw) {
-        try {
-          const latest = JSON.parse(latestRaw);
-          if (latest.isClosed) {
-            roomState = latest;
-            applyStateToUI();
-            showToast('🔒 本場次剛已由承辦人收回，無法再送出');
-            return;
-          }
-          roomState.signatures = latest.signatures || [];
-        } catch (e) {}
+      const btn = document.getElementById('submitSigBtn');
+      const origText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '⏳ 傳送至雲端中...';
+
+      try {
+        // 先確認雲端房間是否已被承辦人鎖定
+        const latestRoom = await firebaseRequest(`/rooms/${currentRoomId}`, 'GET');
+        if (latestRoom && latestRoom.isClosed) {
+          roomState.isClosed = true;
+          applyStateToUI();
+          showToast('🔒 本場次剛已由承辦人結束收回，無法再送出');
+          return;
+        }
+
+        // 若雲端房間尚未建立基礎欄位（例如委員直接從參數網址進入），先補建會議基本資訊
+        if (!latestRoom) {
+          await firebaseRequest(`/rooms/${currentRoomId}`, 'PATCH', {
+            roomId: currentRoomId,
+            meetingName: roomState.meetingName,
+            meetingDate: roomState.meetingDate,
+            isClosed: false
+          });
+        }
+
+        const now = new Date();
+        const payload = {
+          image: dataURL,
+          timestamp: formatTimestamp(now),
+          createdAt: Date.now()
+        };
+
+        // 使用 POST 寫入獨立子節點，確保多位委員同時送出絕不覆蓋
+        await firebaseRequest(`/rooms/${currentRoomId}/signatures`, 'POST', payload);
+
+        clearCanvas();
+        await syncFromCloud(false);
+        showToast(`✅ 簽名已成功送出並同步！（目前共 ${roomState.signatures.length} 位完成簽署）`);
+      } catch (err) {
+        alert('簽名傳送失敗，請確認網路連線後再試：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origText;
       }
-
-      const now = new Date();
-      roomState.signatures.push({
-        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        image: dataURL,
-        timestamp: formatTimestamp(now)
-      });
-
-      saveAndBroadcastRoomState();
-      applyStateToUI();
-      clearCanvas();
-      showToast(`✅ 簽名已同步送出！（目前共 ${roomState.signatures.length} 位完成簽署）`);
     }
 
     function renderSignatures() {
@@ -1310,34 +1399,40 @@
           <span class="cell-index">#${index + 1}</span>
           <img src="${sig.image}" alt="簽名 ${index + 1}" />
           <span class="cell-timestamp">${sig.timestamp}</span>
-          <button type="button" class="cell-delete" title="刪除此筆簽名" onclick="deleteSingleSignature(${index})">×</button>
+          <button type="button" class="cell-delete" title="刪除此筆簽名" onclick="deleteSingleSignature('${sig.key}', ${index})">×</button>
         `;
         grid.appendChild(cell);
       });
     }
 
-    function deleteSingleSignature(index) {
+    async function deleteSingleSignature(sigKey, index) {
       if (isMemberView) return;
-      if (confirm(`確定要刪除第 ${index + 1} 格的簽名紀錄嗎？`)) {
-        roomState.signatures.splice(index, 1);
-        saveAndBroadcastRoomState();
-        applyStateToUI();
-        showToast('🗑️ 已移除該筆簽名');
+      if (confirm(`確定要從雲端刪除第 ${index + 1} 格的簽名紀錄嗎？`)) {
+        try {
+          await firebaseRequest(`/rooms/${currentRoomId}/signatures/${sigKey}`, 'DELETE');
+          await syncFromCloud(false);
+          showToast('🗑️ 已從雲端移除該筆簽名');
+        } catch (err) {
+          alert('刪除失敗：' + err.message);
+        }
       }
     }
 
-    function clearAllRecords() {
+    async function clearAllRecords() {
       if (isMemberView) return;
       if (roomState.signatures.length === 0) {
         showToast('目前沒有簽名紀錄可清空');
         return;
       }
-      if (confirm(`確定要清空本場次全部 ${roomState.signatures.length} 筆簽名紀錄嗎？（建議先下載 PDF 歸檔後再清空）`)) {
-        roomState.signatures = [];
-        saveAndBroadcastRoomState();
-        applyStateToUI();
-        clearCanvas();
-        showToast('✅ 已清空本場次簽名紀錄');
+      if (confirm(`確定要清空雲端上本場次全部 ${roomState.signatures.length} 筆簽名紀錄嗎？（建議先下載 PDF 歸檔後再清空）`)) {
+        try {
+          await firebaseRequest(`/rooms/${currentRoomId}/signatures`, 'DELETE');
+          await syncFromCloud(false);
+          clearCanvas();
+          showToast('✅ 已清空雲端簽名紀錄');
+        } catch (err) {
+          alert('清空失敗：' + err.message);
+        }
       }
     }
 
@@ -1544,44 +1639,30 @@
       document.getElementById('previewModal').classList.remove('open');
     }
 
-    function initApp() {
+    async function initApp() {
       const today = new Date();
       const defaultDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
       if (isMemberView) {
-        // 委員端：載入該會議室狀態，若無則帶入網址參數
-        const savedRaw = safeStorageGet(getRoomStorageKey(currentRoomId));
-        if (savedRaw) {
-          try {
-            roomState = JSON.parse(savedRaw);
-          } catch (e) {}
-        }
+        currentRoomId = paramRoomId;
         roomState.roomId = currentRoomId;
-        if (!roomState.meetingName && paramMeetingName) roomState.meetingName = paramMeetingName;
-        if (!roomState.meetingDate) roomState.meetingDate = paramMeetingDate || defaultDate;
+        roomState.meetingName = paramMeetingName || '';
+        roomState.meetingDate = paramMeetingDate || defaultDate;
       } else {
-        // 承辦人端：載入上次使用的會議室
-        const lastRoomId = safeStorageGet(ROOM_LIST_KEY);
-        if (lastRoomId) {
-          currentRoomId = lastRoomId;
-          const savedRaw = safeStorageGet(getRoomStorageKey(currentRoomId));
-          if (savedRaw) {
-            try {
-              roomState = JSON.parse(savedRaw);
-            } catch (e) {}
-          }
-        } else {
-          currentRoomId = generateRoomCode();
-          roomState.roomId = currentRoomId;
-        }
-        if (!roomState.meetingDate) roomState.meetingDate = defaultDate;
-
-        document.getElementById('meetingNameInput').value = roomState.meetingName || '';
-        document.getElementById('meetingDateInput').value = roomState.meetingDate;
+        const lastRoomId = safeStorageGet(LAST_ROOM_KEY);
+        currentRoomId = lastRoomId || generateRoomCode();
+        safeStorageSet(LAST_ROOM_KEY, currentRoomId);
+        roomState.roomId = currentRoomId;
+        roomState.meetingDate = defaultDate;
+        document.getElementById('meetingDateInput').value = defaultDate;
       }
 
       applyStateToUI();
       resizeCanvas();
+
+      // 立即向 Firebase 雲端拉取最新資料並啟動每 2 秒即時同步
+      await syncFromCloud(false);
+      startCloudPolling();
     }
 
     let toastTimer = null;
