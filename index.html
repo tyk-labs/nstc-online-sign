@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>國科會審查獎勵及補助案件 利益迴避及保密切結書（線上雲端同步版）</title>
+  <title>國科會審查獎勵及補助案件 利益迴避及保密切結書（線上／現場混合雲端版）</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -110,7 +111,7 @@
       display: none;
       background: #065f46;
       color: #ffffff;
-      padding: 12px 16px;
+      padding: 10px 16px;
       font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       position: sticky;
@@ -132,6 +133,13 @@
       gap: 8px;
       font-size: 14px;
       font-weight: 600;
+    }
+
+    .member-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .btn {
@@ -161,11 +169,11 @@
     .btn-danger { background: #dc2626; color: #fff; }
     .btn-danger:hover { background: #b91c1c; }
     .btn-outline {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.3);
     }
-    .btn-outline:hover { background: rgba(255, 255, 255, 0.2); }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.24); }
 
     /* 線上會議建立與分享面板 */
     .setup-panel {
@@ -223,7 +231,7 @@
       padding: 12px 14px;
       display: none;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .share-box.active {
@@ -239,6 +247,13 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
+    }
+
+    .share-hybrid-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
     }
 
     .share-url-row {
@@ -259,11 +274,58 @@
       font-family: monospace;
     }
 
+    .inline-qr-card {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .inline-qr-card span {
+      font-size: 11px;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+
     /* 主容器 */
     .container {
       max-width: 960px;
       margin: 20px auto 48px;
       padding: 0 16px;
+    }
+
+    /* 現場平板傳閱精簡模式（隱藏已簽名單，專注於聲明與大簽名區） */
+    body.tablet-pass-mode .signer-label,
+    body.tablet-pass-mode .signature-grid,
+    body.tablet-pass-mode .roc-date-line,
+    body.tablet-pass-mode .rules-accordion {
+      display: none !important;
+    }
+
+    body.tablet-pass-mode .document-sheet {
+      padding: 20px 28px;
+    }
+
+    body.tablet-pass-mode .doc-title {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    body.tablet-pass-mode .doc-body {
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    body.tablet-pass-mode .pad-section {
+      margin-top: 14px;
+      border-width: 3px;
+    }
+
+    body.tablet-pass-mode .canvas-wrapper {
+      height: 280px;
     }
 
     /* 公文紙張本體 */
@@ -605,7 +667,7 @@
       inset: 0;
       background: rgba(15, 23, 42, 0.82);
       z-index: 1000;
-      padding: 20px;
+      padding: 16px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -619,7 +681,7 @@
       border-radius: 12px;
       max-width: 680px;
       width: 100%;
-      max-height: 90vh;
+      max-height: 92vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -660,45 +722,92 @@
       text-align: center;
     }
 
-    /* 專屬會議網址彈出視窗內容 */
+    /* 專屬會議網址與 QR Code 彈出視窗內容 */
     .link-modal-content {
-      padding: 22px 24px;
+      padding: 20px 22px;
       background: #ffffff;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       text-align: left;
+      overflow-y: auto;
     }
 
     .link-meta-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       font-size: 14px;
       color: #1e293b;
-      line-height: 1.6;
+      line-height: 1.55;
+    }
+
+    .hybrid-share-layout {
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 16px;
+      align-items: center;
     }
 
     .link-display-box {
       background: #eff6ff;
       border: 2px solid #2563eb;
       border-radius: 8px;
-      padding: 12px 14px;
+      padding: 10px 12px;
       font-family: monospace;
-      font-size: 14px;
+      font-size: 13px;
       color: #1e3a8a;
       word-break: break-all;
       user-select: all;
+      line-height: 1.45;
+    }
+
+    .hybrid-hint-badge {
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
       line-height: 1.5;
+    }
+
+    .qr-box-wrapper {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qr-canvas-holder {
+      width: 172px;
+      height: 172px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-canvas-holder canvas,
+    .qr-canvas-holder img {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
     }
 
     .link-modal-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       justify-content: flex-end;
       margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
     }
 
     .toast {
@@ -729,6 +838,8 @@
 
     @media (max-width: 768px) {
       .setup-row { grid-template-columns: 1fr; }
+      .share-hybrid-grid { grid-template-columns: 1fr; }
+      .hybrid-share-layout { grid-template-columns: 1fr; }
       .document-sheet { padding: 24px 18px; }
       .doc-title { font-size: 20px; }
       .doc-body { font-size: 16px; }
@@ -740,6 +851,7 @@
       .signature-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "33fdda93960143d5a6318d0b7658806f"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
 
@@ -747,14 +859,14 @@
   <header class="admin-bar" id="adminBar">
     <div class="admin-bar-inner">
       <div class="admin-title">
-        <span>線上會議切結書（雲端主控台）</span>
+        <span>線上／現場混合切結書（雲端主控台）</span>
         <span class="badge-count" id="signerCountBadge">已收回：0 人</span>
         <span class="badge-status open" id="roomStatusBadge">🟢 開放簽到中</span>
         <span class="cloud-indicator" id="cloudSyncStatus">☁️ 雲端就緒</span>
       </div>
       <div class="admin-controls">
         <button type="button" class="btn btn-outline" onclick="toggleSetupPanel()">⚙️ 會議室設定</button>
-        <button type="button" class="btn btn-primary" onclick="openLinkModal()">📢 查看簽到網址</button>
+        <button type="button" class="btn btn-primary" onclick="openLinkModal()">📢 連結與 QR Code</button>
         <button type="button" class="btn btn-warning" id="toggleLockBtn" onclick="toggleRoomLock()">🔒 結束簽到並收回</button>
         <button type="button" class="btn btn-success" id="downloadPdfBtn" onclick="directDownloadPDF()">📥 下載 PDF</button>
         <button type="button" class="btn btn-info" id="downloadImgBtn" onclick="directDownloadImage()">🖼️ 另存圖檔</button>
@@ -767,7 +879,7 @@
       <div class="setup-row">
         <div class="form-group">
           <label for="meetingNameInput">1. 輸入本場會議／審查案件名稱</label>
-          <input type="text" id="meetingNameInput" placeholder="例如：115年度○○學門專題研究計畫線上複審會議" oninput="onAdminMetaInput()" />
+          <input type="text" id="meetingNameInput" placeholder="例如：115年度○○學門專題研究計畫複審會議" oninput="onAdminMetaInput()" />
         </div>
         <div class="form-group">
           <label for="meetingDateInput">2. 會議日期</label>
@@ -780,13 +892,25 @@
 
       <div class="share-box" id="shareBox">
         <div class="share-box-header">
-          <span>📢 專屬委員簽到網址（可直接複製發送給任何地點的委員）：</span>
+          <span>📢 請複製下方專屬網址發送給審查委員（或直接掃描右側 QR Code）：</span>
           <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
         </div>
-        <div class="share-url-row">
-          <input type="text" class="share-url-input" id="shareUrlInput" readonly onclick="this.select()" />
-          <button type="button" class="btn btn-success" onclick="copyShareUrl()">📋 複製連結</button>
-          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab()">🧪 開啟委員視角測試</button>
+        <div class="share-hybrid-grid">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="share-url-row">
+              <input type="text" class="share-url-input" id="shareUrlInput" readonly onclick="this.select()" />
+              <button type="button" class="btn btn-success" onclick="copyShareUrl()">📋 複製連結</button>
+              <button type="button" class="btn btn-info" onclick="openMemberPreviewTab(false)">🧪 委員視角</button>
+              <button type="button" class="btn btn-warning" onclick="openMemberPreviewTab(true)">📱 平板傳閱模式</button>
+            </div>
+            <div style="font-size: 12.5px; color: #6ee7b7;">
+              💡 <strong>亦可以平板掃描右側 QR Code 予實體會議委員簽名使用</strong>（現場與線上簽名將即時彙整於同一份切結書）
+            </div>
+          </div>
+          <div class="inline-qr-card">
+            <div id="inlineQrHolder" style="width: 108px; height: 108px;"></div>
+            <span>掃碼簽署切結書</span>
+          </div>
         </div>
       </div>
     </div>
@@ -796,7 +920,12 @@
   <header class="member-bar" id="memberBar">
     <div class="member-bar-inner">
       <span id="memberBarTitle">🟢 線上審查會議｜利益迴避及保密切結書簽署</span>
-      <span id="memberBarCount">雲端累計簽署：0 人</span>
+      <div class="member-bar-right">
+        <span id="memberBarCount">雲端累計簽署：0 人</span>
+        <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12.5px;" id="togglePassModeBtn" onclick="toggleTabletPassMode()">
+          📱 切換現場平板傳閱模式
+        </button>
+      </div>
     </div>
   </header>
 
@@ -897,23 +1026,43 @@
     </section>
   </main>
 
-  <!-- 專屬會議網址彈出視窗 -->
+  <!-- 專屬會議網址與 QR Code 彈出視窗 -->
   <div class="preview-modal" id="linkModal" onclick="if(event.target===this) closeLinkModal()">
-    <div class="preview-card" style="max-width: 600px;">
+    <div class="preview-card" style="max-width: 660px;">
       <div class="preview-header" style="background: #1e3a8a;">
-        <span>🔗 專屬委員線上簽到網址已建立</span>
+        <span>🔗 專屬委員簽到網址與 QR Code（線上／現場共用）</span>
         <button type="button" class="btn btn-outline" style="padding: 4px 10px;" onclick="closeLinkModal()">✕ 關閉</button>
       </div>
       <div class="link-modal-content">
         <div class="link-meta-box">
           <div><strong>會議名稱：</strong><span id="modalMeetingName">—</span></div>
           <div><strong>會議代碼：</strong><span id="modalRoomCode" style="font-family: monospace; font-weight: 700; color: #2563eb;">—</span></div>
-          <div id="modalCloudStatusText" style="font-size: 12.5px; color: #059669; margin-top: 4px;">☁️ 雲端會議室同步狀態：連線正常</div>
+          <div id="modalCloudStatusText" style="font-size: 12.5px; color: #059669; margin-top: 2px;">☁️ 雲端會議室同步狀態：連線正常</div>
         </div>
-        <div style="font-size: 13.5px; font-weight: 700; color: #334155;">請複製下方專屬網址發送給審查委員（或製作成 QR Code）：</div>
-        <div class="link-display-box" id="modalShareUrlBox">—</div>
+
+        <div class="hybrid-share-layout">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="font-size: 13.5px; font-weight: 700; color: #1e293b;">
+              請複製下方專屬網址發送給審查委員（或直接掃描右側 QR Code）：
+            </div>
+            <div class="link-display-box" id="modalShareUrlBox">—</div>
+            <div class="hybrid-hint-badge">
+              📱 <strong>亦可以平板掃描右側 QR Code 予實體會議委員簽名使用</strong><br/>
+              <span style="font-weight: 400; font-size: 12px;">現場傳閱與遠端視訊委員的簽名將即時同步至同一份雲端切結書。</span>
+            </div>
+          </div>
+
+          <div class="qr-box-wrapper">
+            <div class="qr-canvas-holder" id="modalQrHolder"></div>
+            <button type="button" class="btn btn-outline" style="background: #eff6ff; color: #1e3a8a; border-color: #93c5fd; width: 100%; justify-content: center; font-size: 12.5px;" onclick="downloadQrCodeImage()">
+              📥 下載 QR Code
+            </button>
+          </div>
+        </div>
+
         <div class="link-modal-actions">
-          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab()">🧪 開啟委員視角分頁測試</button>
+          <button type="button" class="btn btn-warning" onclick="openMemberPreviewTab(true)">📱 開啟平板傳閱模式</button>
+          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab(false)">🧪 開啟委員視角測試</button>
           <button type="button" class="btn btn-success" onclick="copyModalShareUrl()">📋 一鍵複製專屬網址</button>
         </div>
       </div>
@@ -945,10 +1094,13 @@
     const paramRoomId = urlParams.get('room');
     const paramMeetingName = urlParams.get('name');
     const paramMeetingDate = urlParams.get('date');
+    const paramMode = urlParams.get('mode'); // 若為 'tablet' 則自動進入現場平板傳閱精簡模式
 
     const isMemberView = Boolean(paramRoomId);
     const LAST_ROOM_KEY = 'nstc_firebase_last_room_id';
     let currentRoomId = paramRoomId || '';
+    let isTabletPassMode = (paramMode === 'tablet');
+    let lastRenderedQrUrl = '';
 
     let roomState = {
       roomId: currentRoomId,
@@ -983,13 +1135,115 @@
       return `${ymd}_${rand}`;
     }
 
-    function buildShareUrl() {
+    function buildShareUrl(tabletMode = false) {
       const baseUrl = window.location.href.split('?')[0];
       const params = new URLSearchParams();
       params.set('room', roomState.roomId);
       if (roomState.meetingName) params.set('name', roomState.meetingName);
       if (roomState.meetingDate) params.set('date', roomState.meetingDate);
+      if (tabletMode) params.set('mode', 'tablet');
       return `${baseUrl}?${params.toString()}`;
+    }
+
+    // 繪製內嵌圓形識別徽章的 QR Code
+    function drawCenterBadgeOnCanvas(qrCanvas) {
+      if (!qrCanvas) return;
+      const c = qrCanvas.getContext('2d');
+      const size = qrCanvas.width;
+      const center = size / 2;
+      const badgeRadius = Math.round(size * 0.145);
+
+      // 白色保護外框確保掃碼高辨識率
+      c.save();
+      c.beginPath();
+      c.arc(center, center, badgeRadius + 3, 0, Math.PI * 2);
+      c.fillStyle = '#ffffff';
+      c.fill();
+
+      // 柔和暖米底色圓章
+      c.beginPath();
+      c.arc(center, center, badgeRadius, 0, Math.PI * 2);
+      c.fillStyle = '#fdf8f0';
+      c.fill();
+      c.lineWidth = Math.max(1.5, size * 0.012);
+      c.strokeStyle = '#d99b66';
+      c.stroke();
+
+      // 繪製簡約簽署文字識別
+      c.fillStyle = '#1e3a4c';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      const fontSize = Math.max(9, Math.round(badgeRadius * 0.56));
+      c.font = `bold ${fontSize}px "PingFang TC", "Microsoft JhengHei", sans-serif`;
+      c.fillText('切結', center, center - fontSize * 0.55);
+      c.fillText('簽署', center, center + fontSize * 0.6);
+      c.restore();
+    }
+
+    function renderQrIntoContainer(containerId, url, sizePx) {
+      const container = document.getElementById(containerId);
+      if (!container || typeof QRCode === 'undefined') return;
+      container.innerHTML = '';
+      new QRCode(container, {
+        text: url,
+        width: sizePx,
+        height: sizePx,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H // 高容錯率 H，中央加徽章仍可秒掃
+      });
+      setTimeout(() => {
+        const qrCanvas = container.querySelector('canvas');
+        if (qrCanvas) {
+          drawCenterBadgeOnCanvas(qrCanvas);
+          const qrImg = container.querySelector('img');
+          if (qrImg) {
+            qrImg.src = qrCanvas.toDataURL('image/png');
+          }
+        }
+      }, 30);
+    }
+
+    function updateAllQrCodes() {
+      const shareUrl = buildShareUrl(false);
+      if (!shareUrl || shareUrl === lastRenderedQrUrl) return;
+      lastRenderedQrUrl = shareUrl;
+      renderQrIntoContainer('inlineQrHolder', shareUrl, 108);
+      renderQrIntoContainer('modalQrHolder', shareUrl, 172);
+    }
+
+    function downloadQrCodeImage() {
+      const shareUrl = buildShareUrl(false);
+      // 產生高解析度 512x512 QR Code 供簡報或列印使用
+      const tempDiv = document.createElement('div');
+      tempDiv.style.position = 'fixed';
+      tempDiv.style.left = '-9999px';
+      document.body.appendChild(tempDiv);
+
+      new QRCode(tempDiv, {
+        text: shareUrl,
+        width: 512,
+        height: 512,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      setTimeout(() => {
+        const qrCanvas = tempDiv.querySelector('canvas');
+        if (qrCanvas) {
+          drawCenterBadgeOnCanvas(qrCanvas);
+          const link = document.createElement('a');
+          const safeName = (roomState.meetingName || roomState.roomId || '審查會議').replace(/[\\/:*?"<>|]/g, '_');
+          link.download = `切結書簽到QRCode_${safeName}.png`;
+          link.href = qrCanvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('📥 高解析度 QR Code 圖檔已下載！');
+        }
+        document.body.removeChild(tempDiv);
+      }, 60);
     }
 
     async function firebaseRequest(path, method = 'GET', body = null) {
@@ -1108,10 +1362,11 @@
     }
 
     function openLinkModal() {
-      const shareUrl = buildShareUrl();
+      const shareUrl = buildShareUrl(false);
       document.getElementById('modalMeetingName').textContent = roomState.meetingName || '（未設定會議名稱）';
       document.getElementById('modalRoomCode').textContent = roomState.roomId || '—';
       document.getElementById('modalShareUrlBox').textContent = shareUrl;
+      renderQrIntoContainer('modalQrHolder', shareUrl, 172);
       document.getElementById('linkModal').classList.add('open');
     }
 
@@ -1171,6 +1426,7 @@
         signatures: []
       };
 
+      lastRenderedQrUrl = '';
       applyStateToUI();
       openLinkModal();
 
@@ -1218,12 +1474,36 @@
       }
     }
 
-    function openMemberPreviewTab() {
-      const url = buildShareUrl();
+    function openMemberPreviewTab(tabletMode = false) {
+      const url = buildShareUrl(tabletMode);
       window.open(url, '_blank');
     }
 
+    function toggleTabletPassMode() {
+      isTabletPassMode = !isTabletPassMode;
+      applyTabletPassModeUI();
+      resizeCanvas();
+      if (isTabletPassMode) {
+        showToast('📱 已切換為「現場平板傳閱模式」（隱藏已簽名單）');
+      } else {
+        showToast('📄 已切換為「完整公文檢視模式」');
+      }
+    }
+
+    function applyTabletPassModeUI() {
+      const btn = document.getElementById('togglePassModeBtn');
+      if (isTabletPassMode) {
+        document.body.classList.add('tablet-pass-mode');
+        if (btn) btn.textContent = '📄 顯示完整公文與名單';
+      } else {
+        document.body.classList.remove('tablet-pass-mode');
+        if (btn) btn.textContent = '📱 切換現場平板傳閱模式';
+      }
+    }
+
     function applyStateToUI() {
+      applyTabletPassModeUI();
+
       if (isMemberView) {
         document.body.classList.add('is-member-view');
         document.getElementById('adminBar').style.display = 'none';
@@ -1234,7 +1514,9 @@
           document.getElementById('memberBarTitle').textContent = '🔒 本場線上會議簽到已結束並由承辦人收回';
         } else {
           mBar.classList.remove('closed-mode');
-          document.getElementById('memberBarTitle').textContent = `🟢 線上會議簽到中｜代碼：${roomState.roomId}`;
+          document.getElementById('memberBarTitle').textContent = isTabletPassMode
+            ? `📱 現場平板傳閱簽到中｜代碼：${roomState.roomId}`
+            : `🟢 線上會議簽到中｜代碼：${roomState.roomId}`;
         }
         document.getElementById('memberBarCount').textContent = `雲端累計簽署：${roomState.signatures.length} 人`;
       } else {
@@ -1258,7 +1540,8 @@
         if (roomState.meetingName) {
           document.getElementById('shareBox').classList.add('active');
           document.getElementById('roomCodeLabel').textContent = `會議代碼：${roomState.roomId}`;
-          document.getElementById('shareUrlInput').value = buildShareUrl();
+          document.getElementById('shareUrlInput').value = buildShareUrl(false);
+          updateAllQrCodes();
         } else {
           document.getElementById('shareBox').classList.remove('active');
         }
@@ -1483,7 +1766,11 @@
 
         clearCanvas();
         await syncFromCloud(false);
-        showToast(`✅ 簽名已成功送出並同步！（目前共 ${roomState.signatures.length} 位完成簽署）`);
+        if (isTabletPassMode) {
+          showToast(`✅ 簽名已送出！請將平板傳遞給下一位委員（累計 ${roomState.signatures.length} 人）`);
+        } else {
+          showToast(`✅ 簽名已成功送出並同步！（目前共 ${roomState.signatures.length} 位完成簽署）`);
+        }
       } catch (err) {
         alert('簽名傳送失敗，請確認網路連線後再試：' + err.message);
       } finally {
