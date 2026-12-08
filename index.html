@@ -303,7 +303,7 @@
       display: none !important;
     }
 
-    /* 現場平板傳閱精簡模式（進一步隱藏日期與附件，放大簽名框專注傳閱） */
+    /* 現場平板傳閱精簡模式 */
     body.tablet-pass-mode .roc-date-line,
     body.tablet-pass-mode .rules-accordion,
     body.tablet-pass-mode .my-receipt-box {
@@ -333,7 +333,7 @@
       height: 280px;
     }
 
-    /* 遠端委員個人簽署完成憑證框（僅顯示本人剛簽的這一筆） */
+    /* 遠端委員個人簽署完成憑證框 */
     .my-receipt-box {
       display: none;
       margin-top: 14px;
@@ -441,7 +441,7 @@
       margin-bottom: 8px;
     }
 
-    /* 4欄簽名格（僅承辦人主控台與匯出 PDF 可見） */
+    /* 4欄簽名格 */
     .signature-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -973,7 +973,7 @@
     </div>
   </header>
 
-  <!-- 委員端專用頂部狀態列（不顯示他人簽名總數，專注於個人簽署） -->
+  <!-- 委員端專用頂部狀態列 -->
   <header class="member-bar" id="memberBar">
     <div class="member-bar-inner">
       <span id="memberBarTitle">🟢 線上審查會議｜利益迴避及保密切結書簽署</span>
@@ -1021,7 +1021,7 @@
       </div>
     </section>
 
-    <!-- 遠端委員個人簽署完成憑證（僅顯示委員本人剛送出的那一筆，不顯示他人簽名） -->
+    <!-- 遠端委員個人簽署完成憑證 -->
     <section class="my-receipt-box" id="myReceiptBox">
       <div class="my-receipt-info">
         <span class="my-receipt-title">✅ 您已完成本場次切結書電子簽署並傳送至承辦人端</span>
@@ -1161,11 +1161,15 @@
     const paramRoomId = urlParams.get('room');
     const paramMeetingName = urlParams.get('name');
     const paramMeetingDate = urlParams.get('date');
-    const paramMode = urlParams.get('mode'); // 若為 'tablet' 則自動進入現場平板傳閱精簡模式
+    const paramMode = urlParams.get('mode');
 
     const isMemberView = Boolean(paramRoomId);
     const LAST_ROOM_KEY = 'nstc_firebase_last_room_id';
+    const ADMIN_ROOMS_KEY = 'nstc_firebase_admin_rooms_v1';
+    const EXPIRE_DAYS = 7; // 超過 7 天的舊會議室資料自動清理
+
     let currentRoomId = paramRoomId || '';
+    let currentAdminKey = '';
     let isTabletPassMode = (paramMode === 'tablet');
     let lastRenderedQrUrl = '';
 
@@ -1202,6 +1206,73 @@
       return `${ymd}_${rand}`;
     }
 
+    function generateAdminKey() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      let res = '';
+      for (let i = 0; i < 16; i++) {
+        res += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return res;
+    }
+
+    function getAdminRoomsMap() {
+      try {
+        return JSON.parse(safeStorageGet(ADMIN_ROOMS_KEY) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveAdminRoomRecord(roomId, adminKey) {
+      if (!roomId || !adminKey) return;
+      const map = getAdminRoomsMap();
+      if (!map[roomId]) {
+        map[roomId] = { adminKey: adminKey, createdAt: Date.now() };
+      } else {
+        map[roomId].adminKey = adminKey;
+      }
+      safeStorageSet(ADMIN_ROOMS_KEY, JSON.stringify(map));
+    }
+
+    function getOrCreateAdminKeyForRoom(roomId) {
+      const map = getAdminRoomsMap();
+      if (map[roomId] && map[roomId].adminKey) {
+        return map[roomId].adminKey;
+      }
+      const newKey = generateAdminKey();
+      saveAdminRoomRecord(roomId, newKey);
+      return newKey;
+    }
+
+    async function cleanupExpiredRooms() {
+      if (isMemberView) return;
+      const map = getAdminRoomsMap();
+      const now = Date.now();
+      const maxAgeMs = EXPIRE_DAYS * 24 * 60 * 60 * 1000;
+      let cleanedCount = 0;
+      let updated = false;
+
+      for (const rId of Object.keys(map)) {
+        if (rId === currentRoomId) continue;
+        const entry = map[rId];
+        if (entry && entry.createdAt && (now - entry.createdAt > maxAgeMs)) {
+          try {
+            await firebaseRequest(`/rooms/${rId}`, 'DELETE');
+          } catch (e) {}
+          delete map[rId];
+          cleanedCount++;
+          updated = true;
+        }
+      }
+
+      if (updated) {
+        safeStorageSet(ADMIN_ROOMS_KEY, JSON.stringify(map));
+      }
+      if (cleanedCount > 0) {
+        showToast(`🧹 已自動清理 ${cleanedCount} 筆超過 ${EXPIRE_DAYS} 天的逾期會議雲端資料`);
+      }
+    }
+
     function buildShareUrl(tabletMode = false) {
       const baseUrl = window.location.href.split('?')[0];
       const params = new URLSearchParams();
@@ -1212,7 +1283,6 @@
       return `${baseUrl}?${params.toString()}`;
     }
 
-    // 繪製內嵌圓形識別徽章的 QR Code
     function drawCenterBadgeOnCanvas(qrCanvas) {
       if (!qrCanvas) return;
       const c = qrCanvas.getContext('2d');
@@ -1322,7 +1392,7 @@
       if (!res.ok) {
         let errDetail = `HTTP ${res.status}`;
         if (res.status === 401 || res.status === 403) {
-          errDetail = 'Firebase 權限被拒（可能 30 天測試模式已到期，請至 Firebase Realtime Database 規則放行）';
+          errDetail = 'Firebase 權限被拒（請確認安全規則設定或管理金鑰是否一致）';
         }
         throw new Error(errDetail);
       }
@@ -1395,9 +1465,13 @@
 
     async function pushMetaToCloud() {
       if (isMemberView || !currentRoomId) return true;
+      if (!currentAdminKey) {
+        currentAdminKey = getOrCreateAdminKeyForRoom(currentRoomId);
+      }
       try {
         await firebaseRequest(`/rooms/${currentRoomId}`, 'PATCH', {
           roomId: currentRoomId,
+          adminKey: currentAdminKey,
           meetingName: roomState.meetingName,
           meetingDate: roomState.meetingDate,
           isClosed: roomState.isClosed,
@@ -1479,7 +1553,9 @@
 
       const newId = generateRoomCode();
       currentRoomId = newId;
+      currentAdminKey = generateAdminKey();
       safeStorageSet(LAST_ROOM_KEY, newId);
+      saveAdminRoomRecord(newId, currentAdminKey);
 
       roomState = {
         roomId: newId,
@@ -1636,7 +1712,6 @@
         padSection.classList.remove('locked-pad');
       }
 
-      // 僅在承辦人主控台渲染所有委員簽名格
       if (!isMemberView) {
         renderSignatures();
       }
@@ -1814,6 +1889,7 @@
         if (!latestRoom) {
           await firebaseRequest(`/rooms/${currentRoomId}`, 'PATCH', {
             roomId: currentRoomId,
+            adminKey: currentAdminKey || generateAdminKey(),
             meetingName: roomState.meetingName,
             meetingDate: roomState.meetingDate,
             isClosed: false
@@ -1837,7 +1913,6 @@
           if (isTabletPassMode) {
             showToast('✅ 簽名已送出！請將平板傳遞給下一位委員');
           } else {
-            // 遠端委員：僅顯示本人剛簽署的個人確認憑證，不顯示他人簽名
             document.getElementById('myReceiptImg').src = dataURL;
             document.getElementById('myReceiptTime').textContent = `簽署完成時間：${stampText}`;
             document.getElementById('myReceiptBox').classList.add('has-receipt');
@@ -1847,7 +1922,7 @@
           showToast(`✅ 簽名已成功送出並同步！（目前共 ${roomState.signatures.length} 位完成簽署）`);
         }
       } catch (err) {
-        alert('簽名傳送失敗，請確認網路連線後再試：' + err.message);
+        alert('簽名傳送失敗，請確認網路連線或會議室是否已鎖定：' + err.message);
       } finally {
         btn.disabled = false;
         btn.innerHTML = origText;
@@ -2123,6 +2198,7 @@
       } else {
         const lastRoomId = safeStorageGet(LAST_ROOM_KEY);
         currentRoomId = lastRoomId || generateRoomCode();
+        currentAdminKey = getOrCreateAdminKeyForRoom(currentRoomId);
         safeStorageSet(LAST_ROOM_KEY, currentRoomId);
         roomState.roomId = currentRoomId;
         roomState.meetingDate = defaultDate;
@@ -2133,6 +2209,9 @@
       resizeCanvas();
 
       await syncFromCloud(false);
+      if (!isMemberView) {
+        cleanupExpiredRooms();
+      }
       startCloudPolling();
     }
 
