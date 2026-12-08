@@ -64,6 +64,17 @@
       flex-wrap: wrap;
     }
 
+    .badge-code {
+      background: #334155;
+      color: #fbbf24;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: monospace;
+      border: 1px solid #475569;
+      white-space: nowrap;
+    }
+
     .badge-count {
       background: #2563eb;
       color: #fff;
@@ -79,6 +90,11 @@
       font-size: 12px;
       font-weight: 700;
       white-space: nowrap;
+    }
+
+    .badge-status.idle {
+      background: #475569;
+      color: #e2e8f0;
     }
 
     .badge-status.open {
@@ -157,23 +173,23 @@
     }
 
     .btn:active { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: #2563eb; color: #fff; }
-    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
     .btn-success { background: #059669; color: #fff; }
-    .btn-success:hover { background: #047857; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
     .btn-info { background: #0284c7; color: #fff; }
-    .btn-info:hover { background: #0369a1; }
+    .btn-info:hover:not(:disabled) { background: #0369a1; }
     .btn-warning { background: #d97706; color: #fff; }
-    .btn-warning:hover { background: #b45309; }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
     .btn-danger { background: #dc2626; color: #fff; }
-    .btn-danger:hover { background: #b91c1c; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
     .btn-outline {
       background: rgba(255, 255, 255, 0.14);
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.3);
     }
-    .btn-outline:hover { background: rgba(255, 255, 255, 0.24); }
+    .btn-outline:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
 
     /* 線上會議建立與分享面板 */
     .setup-panel {
@@ -596,6 +612,11 @@
       background: #fef2f2;
     }
 
+    .pad-section.idle-pad {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+
     .closed-notice {
       display: none;
       text-align: center;
@@ -609,8 +630,14 @@
       display: block;
     }
 
-    .pad-section.locked-pad .pad-interactive-area {
+    .pad-section.locked-pad .pad-interactive-area,
+    .pad-section.idle-pad .pad-interactive-area {
       display: none;
+    }
+
+    .pad-section.idle-pad .closed-notice {
+      display: block;
+      color: #475569;
     }
 
     .pad-header {
@@ -918,14 +945,15 @@
     <div class="admin-bar-inner">
       <div class="admin-title">
         <span>線上／現場混合切結書（雲端主控台）</span>
+        <span class="badge-code" id="headerRoomCodeBadge">代碼：尚未建立</span>
         <span class="badge-count" id="signerCountBadge">已收回：0 人</span>
-        <span class="badge-status open" id="roomStatusBadge">🟢 開放簽到中</span>
+        <span class="badge-status idle" id="roomStatusBadge">⚪ 尚未建立會議室</span>
         <span class="cloud-indicator" id="cloudSyncStatus">☁️ 雲端就緒</span>
       </div>
       <div class="admin-controls">
         <button type="button" class="btn btn-outline" onclick="toggleSetupPanel()">⚙️ 會議室設定</button>
-        <button type="button" class="btn btn-primary" onclick="openLinkModal()">📢 連結與 QR Code</button>
-        <button type="button" class="btn btn-warning" id="toggleLockBtn" onclick="toggleRoomLock()">🔒 結束簽到並收回</button>
+        <button type="button" class="btn btn-primary" id="openLinkModalBtn" onclick="openLinkModal()" disabled>📢 連結與 QR Code</button>
+        <button type="button" class="btn btn-warning" id="toggleLockBtn" onclick="toggleRoomLock()" disabled>🔒 結束簽到並收回</button>
         <button type="button" class="btn btn-success" id="downloadPdfBtn" onclick="directDownloadPDF()">📥 下載 PDF</button>
         <button type="button" class="btn btn-info" id="downloadImgBtn" onclick="directDownloadImage()">🖼️ 另存圖檔</button>
         <button type="button" class="btn btn-danger" onclick="clearAllRecords()">🗑️ 清空</button>
@@ -936,7 +964,7 @@
     <div class="setup-panel" id="setupPanel">
       <div class="setup-row">
         <div class="form-group">
-          <label for="meetingNameInput">1. 輸入本場會議／審查案件名稱</label>
+          <label for="meetingNameInput">1. 輸入本場會議／審查案件名稱（修改名稱會即時同步至同一組連結，不會跳號）</label>
           <input type="text" id="meetingNameInput" placeholder="例如：115年度○○學門專題研究計畫複審會議" oninput="onAdminMetaInput()" />
         </div>
         <div class="form-group">
@@ -950,7 +978,7 @@
 
       <div class="share-box" id="shareBox">
         <div class="share-box-header">
-          <span>📢 請複製下方專屬網址發送給審查委員（或直接掃描右側 QR Code）：</span>
+          <span>📢 當前鎖定會議室專屬網址（上方「連結與 QR Code」與此處永遠完全一致）：</span>
           <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
         </div>
         <div class="share-hybrid-grid">
@@ -998,7 +1026,7 @@
         </ol>
         <p>
           立聲明書人同意於審查本會
-          <span id="meetingNameDisplay" class="meeting-placeholder">（請承辦人於上方設定會議名稱）</span>
+          <span id="meetingNameDisplay" class="meeting-placeholder">（請承辦人於上方輸入會議名稱並按「建立新會議室」）</span>
           時，遵守「利益迴避暨保密要點」之規定。
         </p>
 
@@ -1007,7 +1035,7 @@
 
         <!-- 4欄簽名總表（僅承辦人主控台與匯出 PDF 可見，委員端自動隱藏） -->
         <div class="signature-grid" id="signatureGrid">
-          <div class="empty-grid-hint" id="emptyGridHint">尚無委員簽署紀錄，請於下方手寫板簽名後按「確認簽名並送出」</div>
+          <div class="empty-grid-hint" id="emptyGridHint">尚無委員簽署紀錄，建立會議室並產生連結後即可開始簽署</div>
         </div>
 
         <div class="roc-date-line" id="rocDateDisplay">
@@ -1033,9 +1061,9 @@
     </section>
 
     <!-- 手寫簽名板 -->
-    <section class="pad-section" id="padSection">
-      <div class="closed-notice">
-        🔒 本場次線上簽到已由承辦人結束並收回，目前不再開放新增簽名。
+    <section class="pad-section idle-pad" id="padSection">
+      <div class="closed-notice" id="padNoticeText">
+        ⚙️ 請承辦人先於上方輸入會議名稱並點擊「✨ 建立新會議室並產生連結」以啟用簽到
       </div>
       <div class="pad-interactive-area">
         <div class="pad-header">
@@ -1104,7 +1132,7 @@
       <div class="link-modal-content">
         <div class="link-meta-box">
           <div><strong>會議名稱：</strong><span id="modalMeetingName">—</span></div>
-          <div><strong>會議代碼：</strong><span id="modalRoomCode" style="font-family: monospace; font-weight: 700; color: #2563eb;">—</span></div>
+          <div><strong>會議代碼（已鎖定）：</strong><span id="modalRoomCode" style="font-family: monospace; font-weight: 700; color: #2563eb;">—</span></div>
           <div id="modalCloudStatusText" style="font-size: 12.5px; color: #059669; margin-top: 2px;">☁️ 雲端會議室同步狀態：連線正常</div>
         </div>
 
@@ -1158,7 +1186,8 @@
     const FIREBASE_DB_URL = 'https://nstc-online-sign-default-rtdb.asia-southeast1.firebasedatabase.app';
 
     const urlParams = new URLSearchParams(window.location.search);
-    const paramRoomId = urlParams.get('room');
+    const paramRoomId = urlParams.get('room');   // 委員端參數
+    const paramHostId = urlParams.get('host');   // 承辦人端鎖定參數
     const paramMeetingName = urlParams.get('name');
     const paramMeetingDate = urlParams.get('date');
     const paramMode = urlParams.get('mode');
@@ -1166,15 +1195,15 @@
     const isMemberView = Boolean(paramRoomId);
     const LAST_ROOM_KEY = 'nstc_firebase_last_room_id';
     const ADMIN_ROOMS_KEY = 'nstc_firebase_admin_rooms_v1';
-    const EXPIRE_DAYS = 7; // 超過 7 天的舊會議室資料自動清理
+    const EXPIRE_DAYS = 7;
 
-    let currentRoomId = paramRoomId || '';
+    let currentRoomId = '';
     let currentAdminKey = '';
     let isTabletPassMode = (paramMode === 'tablet');
     let lastRenderedQrUrl = '';
 
     let roomState = {
-      roomId: currentRoomId,
+      roomId: '',
       meetingName: '',
       meetingDate: '',
       isClosed: false,
@@ -1197,6 +1226,20 @@
 
     function safeStorageSet(key, val) {
       try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+    }
+
+    function safeStorageRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function syncHostUrlState(roomId) {
+      if (isMemberView || !window.history || !window.history.replaceState) return;
+      const baseUrl = window.location.href.split('?')[0];
+      if (roomId) {
+        window.history.replaceState(null, '', `${baseUrl}?host=${encodeURIComponent(roomId)}`);
+      } else {
+        window.history.replaceState(null, '', baseUrl);
+      }
     }
 
     function generateRoomCode() {
@@ -1235,6 +1278,7 @@
     }
 
     function getOrCreateAdminKeyForRoom(roomId) {
+      if (!roomId) return '';
       const map = getAdminRoomsMap();
       if (map[roomId] && map[roomId].adminKey) {
         return map[roomId].adminKey;
@@ -1274,6 +1318,7 @@
     }
 
     function buildShareUrl(tabletMode = false) {
+      if (!roomState.roomId) return '';
       const baseUrl = window.location.href.split('?')[0];
       const params = new URLSearchParams();
       params.set('room', roomState.roomId);
@@ -1316,7 +1361,7 @@
 
     function renderQrIntoContainer(containerId, url, sizePx) {
       const container = document.getElementById(containerId);
-      if (!container || typeof QRCode === 'undefined') return;
+      if (!container || typeof QRCode === 'undefined' || !url) return;
       container.innerHTML = '';
       new QRCode(container, {
         text: url,
@@ -1348,6 +1393,7 @@
 
     function downloadQrCodeImage() {
       const shareUrl = buildShareUrl(false);
+      if (!shareUrl) return;
       const tempDiv = document.createElement('div');
       tempDiv.style.position = 'fixed';
       tempDiv.style.left = '-9999px';
@@ -1459,7 +1505,9 @@
     function startCloudPolling() {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(() => {
-        syncFromCloud(true);
+        if (currentRoomId) {
+          syncFromCloud(true);
+        }
       }, 2000);
     }
 
@@ -1499,9 +1547,13 @@
     }
 
     function openLinkModal() {
+      if (!currentRoomId) {
+        showToast('⚠️ 請先建立會議室並產生連結！');
+        return;
+      }
       const shareUrl = buildShareUrl(false);
       document.getElementById('modalMeetingName').textContent = roomState.meetingName || '（未設定會議名稱）';
-      document.getElementById('modalRoomCode').textContent = roomState.roomId || '—';
+      document.getElementById('modalRoomCode').textContent = roomState.roomId;
       document.getElementById('modalShareUrlBox').textContent = shareUrl;
       renderQrIntoContainer('modalQrHolder', shareUrl, 172);
       document.getElementById('linkModal').classList.add('open');
@@ -1545,8 +1597,12 @@
         return;
       }
 
-      if (roomState.signatures.length > 0) {
-        if (!confirm('建立新會議室將會產生全新的空白場次連結（建議先下載目前場次的 PDF）。確定要建立新會議室嗎？')) {
+      // 無論簽名人數是否為 0，只要當前已經有一個建立好的會議室，就必須跳出確認提醒，避免誤按導致代碼跳號
+      if (currentRoomId) {
+        const msg = roomState.signatures.length > 0
+          ? `⚠️ 目前已有進行中的會議室【代碼：${currentRoomId}】，且已收回 ${roomState.signatures.length} 筆簽名！\n\n建立「新會議室」將會產生一組全新的網址與 QR Code（原本分享給委員的舊連結將不會同步到此新場次）。\n\n確定要開新場次嗎？`
+          : `⚠️ 您已經為【代碼：${currentRoomId}】建立了專屬連結！\n\n如果您只是想查看或複製剛才的連結，請按「取消」並點擊上方藍色「📢 連結與 QR Code」按鈕即可（才不會跳出一組新代碼）。\n\n確定要作廢原代碼並重新產生「全新會議室代碼」嗎？`;
+        if (!confirm(msg)) {
           return;
         }
       }
@@ -1556,6 +1612,7 @@
       currentAdminKey = generateAdminKey();
       safeStorageSet(LAST_ROOM_KEY, newId);
       saveAdminRoomRecord(newId, currentAdminKey);
+      syncHostUrlState(newId);
 
       roomState = {
         roomId: newId,
@@ -1576,16 +1633,20 @@
       if (isMemberView) return;
       roomState.meetingName = document.getElementById('meetingNameInput').value.trim();
       roomState.meetingDate = document.getElementById('meetingDateInput').value;
+      lastRenderedQrUrl = '';
       applyStateToUI();
 
-      clearTimeout(metaDebounceTimer);
-      metaDebounceTimer = setTimeout(() => {
-        pushMetaToCloud();
-      }, 600);
+      // 只有在已經建立會議室之後，修改名稱或日期才會自動同步到同一組雲端代碼，絕對不會改變代碼
+      if (currentRoomId) {
+        clearTimeout(metaDebounceTimer);
+        metaDebounceTimer = setTimeout(() => {
+          pushMetaToCloud();
+        }, 600);
+      }
     }
 
     async function toggleRoomLock() {
-      if (isMemberView) return;
+      if (isMemberView || !currentRoomId) return;
       roomState.isClosed = !roomState.isClosed;
       applyStateToUI();
       await pushMetaToCloud();
@@ -1615,7 +1676,7 @@
 
     function openMemberPreviewTab(tabletMode = false) {
       const url = buildShareUrl(tabletMode);
-      window.open(url, '_blank');
+      if (url) window.open(url, '_blank');
     }
 
     function toggleTabletPassMode() {
@@ -1662,26 +1723,44 @@
         document.getElementById('adminBar').style.display = 'block';
         document.getElementById('memberBar').style.display = 'none';
 
-        document.getElementById('signerCountBadge').textContent = `已收回：${roomState.signatures.length} 人`;
+        const codeBadge = document.getElementById('headerRoomCodeBadge');
         const statusBadge = document.getElementById('roomStatusBadge');
         const lockBtn = document.getElementById('toggleLockBtn');
-        if (roomState.isClosed) {
-          statusBadge.textContent = '🔒 已收回鎖定';
-          statusBadge.className = 'badge-status closed';
-          lockBtn.innerHTML = '🔓 重新開放簽到';
-        } else {
-          statusBadge.textContent = '🟢 開放簽到中';
-          statusBadge.className = 'badge-status open';
-          lockBtn.innerHTML = '🔒 結束簽到並收回';
-        }
+        const linkModalBtn = document.getElementById('openLinkModalBtn');
+        const createBtn = document.getElementById('createRoomBtn');
 
-        if (roomState.meetingName) {
+        document.getElementById('signerCountBadge').textContent = `已收回：${roomState.signatures.length} 人`;
+
+        if (!currentRoomId) {
+          codeBadge.textContent = '代碼：尚未建立';
+          statusBadge.textContent = '⚪ 尚未建立會議室';
+          statusBadge.className = 'badge-status idle';
+          lockBtn.disabled = true;
+          linkModalBtn.disabled = true;
+          createBtn.innerHTML = '✨ 建立新會議室並產生連結';
+          createBtn.className = 'btn btn-primary';
+          document.getElementById('shareBox').classList.remove('active');
+        } else {
+          codeBadge.textContent = `代碼：${currentRoomId}`;
+          lockBtn.disabled = false;
+          linkModalBtn.disabled = false;
+          createBtn.innerHTML = '🔄 另開全新會議室';
+          createBtn.className = 'btn btn-outline';
+
+          if (roomState.isClosed) {
+            statusBadge.textContent = '🔒 已收回鎖定';
+            statusBadge.className = 'badge-status closed';
+            lockBtn.innerHTML = '🔓 重新開放簽到';
+          } else {
+            statusBadge.textContent = '🟢 開放簽到中';
+            statusBadge.className = 'badge-status open';
+            lockBtn.innerHTML = '🔒 結束簽到並收回';
+          }
+
           document.getElementById('shareBox').classList.add('active');
-          document.getElementById('roomCodeLabel').textContent = `會議代碼：${roomState.roomId}`;
+          document.getElementById('roomCodeLabel').textContent = `會議代碼（已鎖定）：${roomState.roomId}`;
           document.getElementById('shareUrlInput').value = buildShareUrl(false);
           updateAllQrCodes();
-        } else {
-          document.getElementById('shareBox').classList.remove('active');
         }
       }
 
@@ -1690,7 +1769,7 @@
         nameDisplay.textContent = `「${roomState.meetingName}」`;
         nameDisplay.className = 'meeting-highlight';
       } else {
-        nameDisplay.textContent = '（請承辦人於上方設定會議名稱）';
+        nameDisplay.textContent = '（請承辦人於上方輸入會議名稱並按「建立新會議室」）';
         nameDisplay.className = 'meeting-placeholder';
       }
 
@@ -1706,9 +1785,17 @@
       }
 
       const padSection = document.getElementById('padSection');
-      if (roomState.isClosed) {
+      const padNotice = document.getElementById('padNoticeText');
+      if (!currentRoomId && !isMemberView) {
+        padSection.classList.remove('locked-pad');
+        padSection.classList.add('idle-pad');
+        padNotice.textContent = '⚙️ 請承辦人先於上方輸入會議名稱並點擊「✨ 建立新會議室並產生連結」以啟用簽到';
+      } else if (roomState.isClosed) {
+        padSection.classList.remove('idle-pad');
         padSection.classList.add('locked-pad');
+        padNotice.textContent = '🔒 本場次線上簽到已由承辦人結束並收回，目前不再開放新增簽名。';
       } else {
+        padSection.classList.remove('idle-pad');
         padSection.classList.remove('locked-pad');
       }
 
@@ -1755,7 +1842,7 @@
     }
 
     function startDraw(e) {
-      if (roomState.isClosed) return;
+      if (roomState.isClosed || !currentRoomId) return;
       e.preventDefault();
       isDrawing = true;
       hasStrokes = true;
@@ -1771,7 +1858,7 @@
     }
 
     function moveDraw(e) {
-      if (!isDrawing || roomState.isClosed) return;
+      if (!isDrawing || roomState.isClosed || !currentRoomId) return;
       e.preventDefault();
       const pos = getPointerPos(e);
       ctx.beginPath();
@@ -1857,6 +1944,10 @@
     }
 
     async function confirmSignature() {
+      if (!currentRoomId) {
+        showToast('⚠️ 尚未建立會議室');
+        return;
+      }
       if (roomState.isClosed) {
         showToast('🔒 本場次簽到已結束並收回');
         return;
@@ -1934,8 +2025,13 @@
       const grid = document.getElementById('signatureGrid');
       grid.innerHTML = '';
 
+      if (!currentRoomId) {
+        grid.innerHTML = '<div class="empty-grid-hint">尚無委員簽署紀錄，建立會議室並產生連結後即可開始簽署</div>';
+        return;
+      }
+
       if (roomState.signatures.length === 0) {
-        grid.innerHTML = '<div class="empty-grid-hint">尚無委員簽署紀錄，請於下方手寫板簽名後按「確認簽名並送出」</div>';
+        grid.innerHTML = '<div class="empty-grid-hint">尚無委員簽署紀錄，請分享連結／QR Code 給委員，或於下方手寫板簽名</div>';
         return;
       }
 
@@ -1953,7 +2049,7 @@
     }
 
     async function deleteSingleSignature(sigKey, index) {
-      if (isMemberView) return;
+      if (isMemberView || !currentRoomId) return;
       if (confirm(`確定要從雲端刪除第 ${index + 1} 格的簽名紀錄嗎？`)) {
         try {
           await firebaseRequest(`/rooms/${currentRoomId}/signatures/${sigKey}`, 'DELETE');
@@ -1966,7 +2062,10 @@
     }
 
     async function clearAllRecords() {
-      if (isMemberView) return;
+      if (isMemberView || !currentRoomId) {
+        showToast('目前沒有可清空的會議室資料');
+        return;
+      }
       if (roomState.signatures.length === 0) {
         showToast('目前沒有簽名紀錄可清空');
         return;
@@ -2196,11 +2295,15 @@
         roomState.meetingName = paramMeetingName || '';
         roomState.meetingDate = paramMeetingDate || defaultDate;
       } else {
-        const lastRoomId = safeStorageGet(LAST_ROOM_KEY);
-        currentRoomId = lastRoomId || generateRoomCode();
-        currentAdminKey = getOrCreateAdminKeyForRoom(currentRoomId);
-        safeStorageSet(LAST_ROOM_KEY, currentRoomId);
-        roomState.roomId = currentRoomId;
+        // 優先從網址的 ?host= 恢復鎖定的會議代碼，其次才看 localStorage；若都沒有則保持未建立狀態（不自動亂跳新代碼）
+        const savedRoomId = paramHostId || safeStorageGet(LAST_ROOM_KEY) || '';
+        if (savedRoomId) {
+          currentRoomId = savedRoomId;
+          currentAdminKey = getOrCreateAdminKeyForRoom(currentRoomId);
+          safeStorageSet(LAST_ROOM_KEY, currentRoomId);
+          syncHostUrlState(currentRoomId);
+          roomState.roomId = currentRoomId;
+        }
         roomState.meetingDate = defaultDate;
         document.getElementById('meetingDateInput').value = defaultDate;
       }
@@ -2208,7 +2311,9 @@
       applyStateToUI();
       resizeCanvas();
 
-      await syncFromCloud(false);
+      if (currentRoomId) {
+        await syncFromCloud(false);
+      }
       if (!isMemberView) {
         cleanupExpiredRooms();
       }
