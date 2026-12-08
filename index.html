@@ -167,7 +167,7 @@
     }
     .btn-outline:hover { background: rgba(255, 255, 255, 0.2); }
 
-    /* 線上會議室建立與分享面板 */
+    /* 線上會議建立與分享面板 */
     .setup-panel {
       max-width: 960px;
       margin: 12px auto 0;
@@ -396,7 +396,6 @@
       color: #fff;
     }
 
-    /* 委員端隱藏刪除按鈕 */
     body.is-member-view .cell-delete {
       display: none !important;
     }
@@ -601,6 +600,7 @@
     .rules-content h3 { text-align: center; margin-top: 0; font-size: 18px; }
     .rules-content p { margin: 6px 0; }
 
+    /* 彈窗共用樣式 */
     .preview-modal {
       display: none;
       position: fixed;
@@ -625,6 +625,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
     }
 
     .preview-header {
@@ -634,7 +635,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 700;
     }
 
@@ -661,6 +662,47 @@
       text-align: center;
     }
 
+    /* 專屬會議網址彈出視窗內容 */
+    .link-modal-content {
+      padding: 22px 24px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: left;
+    }
+
+    .link-meta-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .link-display-box {
+      background: #eff6ff;
+      border: 2px solid #2563eb;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: monospace;
+      font-size: 14px;
+      color: #1e3a8a;
+      word-break: break-all;
+      user-select: all;
+      line-height: 1.5;
+    }
+
+    .link-modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
     .toast {
       position: fixed;
       bottom: 24px;
@@ -676,7 +718,7 @@
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
       opacity: 0;
       transition: all 0.25s ease;
-      z-index: 999;
+      z-index: 1200;
       pointer-events: none;
       text-align: center;
       max-width: 90vw;
@@ -710,12 +752,13 @@
         <span>線上會議切結書（雲端主控台）</span>
         <span class="badge-count" id="signerCountBadge">已收回：0 人</span>
         <span class="badge-status open" id="roomStatusBadge">🟢 開放簽到中</span>
-        <span class="cloud-indicator" id="cloudSyncStatus">☁️ 雲端連線中...</span>
+        <span class="cloud-indicator" id="cloudSyncStatus">☁️ 雲端就緒</span>
       </div>
       <div class="admin-controls">
-        <button type="button" class="btn btn-outline" onclick="toggleSetupPanel()">🔗 會議室連結設定</button>
+        <button type="button" class="btn btn-outline" onclick="toggleSetupPanel()">⚙️ 會議室設定</button>
+        <button type="button" class="btn btn-primary" onclick="openLinkModal()">📢 查看簽到網址</button>
         <button type="button" class="btn btn-warning" id="toggleLockBtn" onclick="toggleRoomLock()">🔒 結束簽到並收回</button>
-        <button type="button" class="btn btn-success" id="downloadPdfBtn" onclick="directDownloadPDF()">📥 直接下載 PDF</button>
+        <button type="button" class="btn btn-success" id="downloadPdfBtn" onclick="directDownloadPDF()">📥 下載 PDF</button>
         <button type="button" class="btn btn-info" id="downloadImgBtn" onclick="directDownloadImage()">🖼️ 另存圖檔</button>
         <button type="button" class="btn btn-danger" onclick="clearAllRecords()">🗑️ 清空</button>
       </div>
@@ -733,13 +776,13 @@
           <input type="date" id="meetingDateInput" onchange="onAdminMetaInput()" />
         </div>
         <div>
-          <button type="button" class="btn btn-primary" onclick="createNewMeetingRoom()">✨ 建立新會議室並產生連結</button>
+          <button type="button" class="btn btn-primary" id="createRoomBtn" onclick="createNewMeetingRoom()">✨ 建立新會議室並產生連結</button>
         </div>
       </div>
 
       <div class="share-box" id="shareBox">
         <div class="share-box-header">
-          <span>📢 專屬委員簽到網址已同步至雲端（可發送給任何地點的委員手機／平板）：</span>
+          <span>📢 專屬委員簽到網址（可直接複製發送給任何地點的委員）：</span>
           <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
         </div>
         <div class="share-url-row">
@@ -856,8 +899,31 @@
     </section>
   </main>
 
+  <!-- 專屬會議網址彈出視窗 -->
+  <div class="preview-modal" id="linkModal" onclick="if(event.target===this) closeLinkModal()">
+    <div class="preview-card" style="max-width: 600px;">
+      <div class="preview-header" style="background: #1e3a8a;">
+        <span>🔗 專屬委員線上簽到網址已建立</span>
+        <button type="button" class="btn btn-outline" style="padding: 4px 10px;" onclick="closeLinkModal()">✕ 關閉</button>
+      </div>
+      <div class="link-modal-content">
+        <div class="link-meta-box">
+          <div><strong>會議名稱：</strong><span id="modalMeetingName">—</span></div>
+          <div><strong>會議代碼：</strong><span id="modalRoomCode" style="font-family: monospace; font-weight: 700; color: #2563eb;">—</span></div>
+          <div id="modalCloudStatusText" style="font-size: 12.5px; color: #059669; margin-top: 4px;">☁️ 雲端會議室同步狀態：連線正常</div>
+        </div>
+        <div style="font-size: 13.5px; font-weight: 700; color: #334155;">請複製下方專屬網址發送給審查委員（或製作成 QR Code）：</div>
+        <div class="link-display-box" id="modalShareUrlBox">—</div>
+        <div class="link-modal-actions">
+          <button type="button" class="btn btn-info" onclick="openMemberPreviewTab()">🧪 開啟委員視角分頁測試</button>
+          <button type="button" class="btn btn-success" onclick="copyModalShareUrl()">📋 一鍵複製專屬網址</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 圖片預覽彈窗 -->
-  <div class="preview-modal" id="previewModal">
+  <div class="preview-modal" id="previewModal" onclick="if(event.target===this) closePreviewModal()">
     <div class="preview-card">
       <div class="preview-header">
         <span>🖼️ 切結書圖檔已產生</span>
@@ -875,10 +941,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Firebase Realtime Database 專屬雲端連線網址
     const FIREBASE_DB_URL = 'https://nstc-online-sign-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-    // 解析網址參數：若有 ?room=代碼 則進入「委員專屬簽到視角」
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoomId = urlParams.get('room');
     const paramMeetingName = urlParams.get('name');
@@ -893,7 +957,7 @@
       meetingName: '',
       meetingDate: '',
       isClosed: false,
-      signatures: [] // 陣列元素包含 { key, image, timestamp, createdAt }
+      signatures: []
     };
 
     let pollTimer = null;
@@ -930,7 +994,6 @@
       return `${baseUrl}?${params.toString()}`;
     }
 
-    // --- Firebase REST API 雲端通訊層 ---
     async function firebaseRequest(path, method = 'GET', body = null) {
       const url = `${FIREBASE_DB_URL}${path}.json`;
       const options = {
@@ -942,7 +1005,11 @@
       }
       const res = await fetch(url, options);
       if (!res.ok) {
-        throw new Error(`雲端連線異常 (HTTP ${res.status})`);
+        let errDetail = `HTTP ${res.status}`;
+        if (res.status === 401 || res.status === 403) {
+          errDetail = 'Firebase 權限被拒（可能 30 天測試模式已到期，請至 Firebase Realtime Database 規則放行）';
+        }
+        throw new Error(errDetail);
       }
       return await res.json();
     }
@@ -955,7 +1022,6 @@
         if (cloudIndicator) cloudIndicator.textContent = '☁️ 雲端已同步';
 
         if (!data) {
-          // 若雲端尚未建立該房間，且為委員端則套用網址參數
           if (isMemberView) {
             if (paramMeetingName) roomState.meetingName = paramMeetingName;
             if (paramMeetingDate) roomState.meetingDate = paramMeetingDate;
@@ -971,7 +1037,6 @@
         roomState.meetingDate = data.meetingDate || roomState.meetingDate || '';
         roomState.isClosed = Boolean(data.isClosed);
 
-        // 將 Firebase 的物件格式轉換為依簽署先後排序的陣列
         const sigObj = data.signatures || {};
         const sigList = Object.keys(sigObj).map(key => ({
           key: key,
@@ -982,7 +1047,6 @@
         sigList.sort((a, b) => a.createdAt - b.createdAt);
         roomState.signatures = sigList;
 
-        // 承辦人端若輸入框為空則同步填入雲端名稱
         if (!isMemberView) {
           const nameInput = document.getElementById('meetingNameInput');
           if (!nameInput.value && roomState.meetingName) {
@@ -1003,20 +1067,19 @@
         }
       } catch (err) {
         const cloudIndicator = document.getElementById('cloudSyncStatus');
-        if (cloudIndicator) cloudIndicator.textContent = '⚠️ 雲端重連中...';
+        if (cloudIndicator) cloudIndicator.textContent = '⚠️ 雲端未連線';
       }
     }
 
     function startCloudPolling() {
       if (pollTimer) clearInterval(pollTimer);
-      // 每 2 秒自動與雲端資料庫同步一次
       pollTimer = setInterval(() => {
         syncFromCloud(true);
       }, 2000);
     }
 
     async function pushMetaToCloud() {
-      if (isMemberView || !currentRoomId) return;
+      if (isMemberView || !currentRoomId) return true;
       try {
         await firebaseRequest(`/rooms/${currentRoomId}`, 'PATCH', {
           roomId: currentRoomId,
@@ -1027,17 +1090,67 @@
         });
         const cloudIndicator = document.getElementById('cloudSyncStatus');
         if (cloudIndicator) cloudIndicator.textContent = '☁️ 雲端已同步';
+        const modalStatus = document.getElementById('modalCloudStatusText');
+        if (modalStatus) {
+          modalStatus.textContent = '☁️ 雲端會議室同步狀態：已成功寫入雲端資料庫';
+          modalStatus.style.color = '#059669';
+        }
+        return true;
       } catch (err) {
-        showToast('⚠️ 雲端儲存失敗，請檢查網路連線');
+        const cloudIndicator = document.getElementById('cloudSyncStatus');
+        if (cloudIndicator) cloudIndicator.textContent = '⚠️ 雲端連線失敗';
+        const modalStatus = document.getElementById('modalCloudStatusText');
+        if (modalStatus) {
+          modalStatus.textContent = '⚠️ 雲端寫入異常：' + err.message;
+          modalStatus.style.color = '#dc2626';
+        }
+        showToast('⚠️ 雲端同步異常：' + err.message);
+        return false;
       }
+    }
+
+    function openLinkModal() {
+      const shareUrl = buildShareUrl();
+      document.getElementById('modalMeetingName').textContent = roomState.meetingName || '（未設定會議名稱）';
+      document.getElementById('modalRoomCode').textContent = roomState.roomId || '—';
+      document.getElementById('modalShareUrlBox').textContent = shareUrl;
+      document.getElementById('linkModal').classList.add('open');
+    }
+
+    function closeLinkModal() {
+      document.getElementById('linkModal').classList.remove('open');
+    }
+
+    function copyModalShareUrl() {
+      const urlText = document.getElementById('modalShareUrlBox').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(urlText).then(() => {
+          showToast('📋 已複製專屬委員簽到網址！');
+        }).catch(() => {
+          fallbackCopyText(urlText);
+        });
+      } else {
+        fallbackCopyText(urlText);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('📋 已複製專屬委員簽到網址！');
     }
 
     async function createNewMeetingRoom() {
       const nameInput = document.getElementById('meetingNameInput');
       const dateInput = document.getElementById('meetingDateInput');
       const nameVal = nameInput.value.trim();
+
       if (!nameVal) {
-        showToast('⚠️ 請先輸入「會議／審查案件名稱」再建立會議室');
+        showToast('⚠️ 請先在左側輸入「會議／審查案件名稱」再建立！');
         nameInput.focus();
         return;
       }
@@ -1060,9 +1173,12 @@
         signatures: []
       };
 
+      // 立即更新畫面並立刻彈出看得到的專屬網址視窗，不讓使用者乾等
       applyStateToUI();
+      openLinkModal();
+
+      // 背景寫入 Firebase 雲端資料庫
       await pushMetaToCloud();
-      showToast('✨ 已建立雲端專屬會議室！請複製連結發送給委員');
     }
 
     function onAdminMetaInput() {
@@ -1343,7 +1459,6 @@
       btn.innerHTML = '⏳ 傳送至雲端中...';
 
       try {
-        // 先確認雲端房間是否已被承辦人鎖定
         const latestRoom = await firebaseRequest(`/rooms/${currentRoomId}`, 'GET');
         if (latestRoom && latestRoom.isClosed) {
           roomState.isClosed = true;
@@ -1352,7 +1467,6 @@
           return;
         }
 
-        // 若雲端房間尚未建立基礎欄位（例如委員直接從參數網址進入），先補建會議基本資訊
         if (!latestRoom) {
           await firebaseRequest(`/rooms/${currentRoomId}`, 'PATCH', {
             roomId: currentRoomId,
@@ -1369,7 +1483,6 @@
           createdAt: Date.now()
         };
 
-        // 使用 POST 寫入獨立子節點，確保多位委員同時送出絕不覆蓋
         await firebaseRequest(`/rooms/${currentRoomId}/signatures`, 'POST', payload);
 
         clearCanvas();
@@ -1660,7 +1773,6 @@
       applyStateToUI();
       resizeCanvas();
 
-      // 立即向 Firebase 雲端拉取最新資料並啟動每 2 秒即時同步
       await syncFromCloud(false);
       startCloudPolling();
     }
