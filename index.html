@@ -295,9 +295,7 @@
 
     .meeting-highlight {
       font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-      padding: 0 4px;
+      padding: 0 2px;
       color: #000;
     }
 
@@ -1173,11 +1171,9 @@
         signatures: []
       };
 
-      // 立即更新畫面並立刻彈出看得到的專屬網址視窗，不讓使用者乾等
       applyStateToUI();
       openLinkModal();
 
-      // 背景寫入 Firebase 雲端資料庫
       await pushMetaToCloud();
     }
 
