@@ -233,72 +233,6 @@
       border-color: transparent;
     }
 
-    .share-box {
-      background: #0f172a;
-      border: 1px solid #3b82f6;
-      border-radius: 8px;
-      padding: 12px 14px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .share-box.active {
-      display: flex;
-    }
-
-    .share-box-header {
-      font-size: 13px;
-      color: #93c5fd;
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .share-hybrid-grid {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 14px;
-      align-items: center;
-    }
-
-    .share-url-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .share-url-input {
-      flex: 1;
-      min-width: 220px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #e2e8f0;
-      font-size: 13px;
-      font-family: monospace;
-    }
-
-    .inline-qr-card {
-      background: #ffffff;
-      padding: 8px;
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .inline-qr-card span {
-      font-size: 11px;
-      color: #1e3a8a;
-      font-weight: 700;
-    }
-
     /* 主容器 */
     .container {
       max-width: 960px;
@@ -921,7 +855,6 @@
 
     @media (max-width: 768px) {
       .setup-row { grid-template-columns: 1fr; }
-      .share-hybrid-grid { grid-template-columns: 1fr; }
       .hybrid-share-layout { grid-template-columns: 1fr; }
       .document-sheet { padding: 24px 18px; }
       .doc-title { font-size: 20px; }
@@ -974,28 +907,6 @@
         </div>
       </div>
 
-      <div class="share-box" id="shareBox">
-        <div class="share-box-header">
-          <span>📢 本場會議專屬簽到網址與 QR Code：</span>
-          <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
-        </div>
-        <div class="share-hybrid-grid">
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <div class="share-url-row">
-              <input type="text" class="share-url-input" id="shareUrlInput" readonly onclick="this.select()" />
-              <button type="button" class="btn btn-success" onclick="copyShareUrl()">📋 複製連結</button>
-              <button type="button" class="btn btn-warning" onclick="openMemberPreviewTab(true)">📱 開啟現場平板傳閱</button>
-            </div>
-            <div style="font-size: 12.5px; color: #6ee7b7;">
-              💡 <strong>亦可以平板掃描右側 QR Code 予實體會議委員簽名使用</strong>（現場與線上簽名將即時彙整於同一份切結書）
-            </div>
-          </div>
-          <div class="inline-qr-card">
-            <div id="inlineQrHolder" style="width: 148px; height: 148px;"></div>
-            <span>掃碼簽署切結書</span>
-          </div>
-        </div>
-      </div>
     </div>
   </header>
 
@@ -1372,7 +1283,6 @@
       const shareUrl = buildShareUrl(false);
       if (!shareUrl || shareUrl === lastRenderedQrUrl) return;
       lastRenderedQrUrl = shareUrl;
-      renderQrIntoContainer('inlineQrHolder', shareUrl, 148);
       renderQrIntoContainer('modalQrHolder', shareUrl, 264);
     }
 
@@ -1637,23 +1547,6 @@
       }
     }
 
-    function copyShareUrl() {
-      const input = document.getElementById('shareUrlInput');
-      input.select();
-      input.setSelectionRange(0, 99999);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(input.value).then(() => {
-          showToast('📋 已複製委員簽到網址！可直接傳給任何裝置的委員');
-        }).catch(() => {
-          document.execCommand('copy');
-          showToast('📋 已複製委員簽到短網址！');
-        });
-      } else {
-        document.execCommand('copy');
-        showToast('📋 已複製委員簽到短網址！');
-      }
-    }
-
     function openMemberPreviewTab(tabletMode = false) {
       const url = buildShareUrl(tabletMode);
       if (url) window.open(url, '_blank');
@@ -1705,7 +1598,6 @@
           linkModalBtn.disabled = true;
           createBtn.innerHTML = '✨ 建立新會議室並產生連結';
           createBtn.className = 'btn btn-primary';
-          document.getElementById('shareBox').classList.remove('active');
         } else {
           codeBadge.textContent = `代碼：${currentRoomId}`;
           lockBtn.disabled = false;
@@ -1723,9 +1615,6 @@
             lockBtn.innerHTML = '🔒 結束簽到並收回';
           }
 
-          document.getElementById('shareBox').classList.add('active');
-          document.getElementById('roomCodeLabel').textContent = `會議代碼（已鎖定）：${roomState.roomId}`;
-          document.getElementById('shareUrlInput').value = buildShareUrl(false);
           updateAllQrCodes();
         }
       }
