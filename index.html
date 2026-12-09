@@ -976,7 +976,7 @@
 
       <div class="share-box" id="shareBox">
         <div class="share-box-header">
-          <span>📢 當前鎖定會議室專屬短網址（高容錯 Level H＋大顆粒 QR Code）：</span>
+          <span>📢 本場會議專屬簽到網址與 QR Code：</span>
           <span id="roomCodeLabel" style="color: #fbbf24;">會議代碼：—</span>
         </div>
         <div class="share-hybrid-grid">
@@ -1119,7 +1119,7 @@
   <div class="preview-modal" id="linkModal" onclick="if(event.target===this) closeLinkModal()">
     <div class="preview-card" style="max-width: 660px;">
       <div class="preview-header" style="background: #1e3a8a;">
-        <span>🔗 專屬委員簽到短網址與高容錯 QR Code（線上／現場共用）</span>
+        <span>🔗 專屬委員簽到網址與 QR Code（線上／現場共用）</span>
         <button type="button" class="btn btn-outline" style="padding: 4px 10px;" onclick="closeLinkModal()">✕ 關閉</button>
       </div>
       <div class="link-modal-content">
@@ -1133,17 +1133,17 @@
           <div class="qr-box-wrapper">
             <div class="qr-canvas-holder" id="modalQrHolder"></div>
             <button type="button" class="btn btn-outline" style="background: #eff6ff; color: #1e3a8a; border-color: #93c5fd; width: 100%; justify-content: center; font-size: 13px;" onclick="downloadQrCodeImage()">
-              📥 下載高解析度 QR Code 圖檔（512×512）
+              📥 下載 QR Code 圖檔
             </button>
           </div>
 
           <div style="width: 100%; display: flex; flex-direction: column; gap: 8px;">
             <div style="font-size: 13.5px; font-weight: 700; color: #1e293b;">
-              或複製下方精簡專屬短網址發送給線上審查委員：
+              或複製下方專屬網址發送給線上審查委員：
             </div>
             <div class="link-display-box" id="modalShareUrlBox">—</div>
             <div class="hybrid-hint-badge">
-              📱 <strong>平板直接掃描上方放大版 QR Code 即可開啟簽署</strong>（已採短網址＋最高容錯率 Level H 30%，會議名稱由雲端自動帶入）
+              📱 <strong>平板直接掃描上方 QR Code 即可開啟簽署</strong><br/><span style="font-weight: 400; font-size: 12.5px;">現場傳閱與線上視訊委員的簽名將即時彙整於同一份切結書。</span>
             </div>
           </div>
         </div>
@@ -1404,7 +1404,7 @@
           document.body.appendChild(link);
           link.click();
           document.body.removeChild(link);
-          showToast('📥 高解析度 QR Code 圖檔已下載！');
+          showToast('📥 QR Code 圖檔已下載！');
         }
         document.body.removeChild(tempDiv);
       }, 60);
@@ -1550,7 +1550,7 @@
       const urlText = document.getElementById('modalShareUrlBox').textContent;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(urlText).then(() => {
-          showToast('📋 已複製專屬委員簽到短網址！');
+          showToast('📋 已複製專屬委員簽到網址！');
         }).catch(() => {
           fallbackCopyText(urlText);
         });
@@ -1566,7 +1566,7 @@
       tempInput.select();
       document.execCommand('copy');
       document.body.removeChild(tempInput);
-      showToast('📋 已複製專屬委員簽到短網址！');
+      showToast('📋 已複製專屬委員簽到網址！');
     }
 
     async function createNewMeetingRoom() {
@@ -1643,7 +1643,7 @@
       input.setSelectionRange(0, 99999);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(input.value).then(() => {
-          showToast('📋 已複製委員簽到短網址！可直接傳給任何裝置的委員');
+          showToast('📋 已複製委員簽到網址！可直接傳給任何裝置的委員');
         }).catch(() => {
           document.execCommand('copy');
           showToast('📋 已複製委員簽到短網址！');
