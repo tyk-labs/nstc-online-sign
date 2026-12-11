@@ -1341,9 +1341,12 @@
     }
 
     async function syncFromCloud(showNotificationOnNew = true) {
-      if (!currentRoomId) return;
+      if (!currentRoomId) return false;
+      const requestedRoomId = currentRoomId;
       try {
-        const data = await firebaseRequest(`/rooms/${currentRoomId}`, 'GET');
+        const data = await firebaseRequest(`/rooms/${requestedRoomId}`, 'GET');
+        if (requestedRoomId !== currentRoomId) return false;
+
         const cloudIndicator = document.getElementById('cloudSyncStatus');
         if (cloudIndicator) cloudIndicator.textContent = '☁️ 雲端已同步';
 
@@ -1351,7 +1354,7 @@
           if (isMemberView) {
             applyStateToUI();
           }
-          return;
+          return true;
         }
 
         const prevCount = roomState.signatures.length;
@@ -1389,9 +1392,12 @@
         if (isMemberView && !prevClosed && roomState.isClosed) {
           showToast('🔒 承辦人已結束本場簽到並收回');
         }
+        return true;
       } catch (err) {
+        if (requestedRoomId !== currentRoomId) return false;
         const cloudIndicator = document.getElementById('cloudSyncStatus');
         if (cloudIndicator) cloudIndicator.textContent = '⚠️ 雲端未連線';
+        return false;
       }
     }
 
@@ -1499,13 +1505,22 @@
         }
       }
 
-      const newId = generateRoomCode();
-      currentRoomId = newId;
-      currentAdminKey = generateAdminKey();
-      safeStorageSet(LAST_ROOM_KEY, newId);
-      saveAdminRoomRecord(newId, currentAdminKey);
-      syncHostUrlState(newId);
+      const createBtn = document.getElementById('createRoomBtn');
+      const origCreateText = createBtn.innerHTML;
+      createBtn.disabled = true;
+      createBtn.innerHTML = '⏳ 建立雲端會議室中...';
 
+      const prevRoomId = currentRoomId;
+      const prevAdminKey = currentAdminKey;
+      const prevRoomState = {
+        ...roomState,
+        signatures: [...roomState.signatures]
+      };
+
+      const newId = generateRoomCode();
+      const newAdminKey = generateAdminKey();
+      currentRoomId = newId;
+      currentAdminKey = newAdminKey;
       roomState = {
         roomId: newId,
         meetingName: nameVal,
@@ -1514,11 +1529,28 @@
         signatures: []
       };
 
-      lastRenderedQrUrl = '';
-      applyStateToUI();
-      openLinkModal();
+      try {
+        const ok = await pushMetaToCloud();
+        if (!ok) {
+          currentRoomId = prevRoomId;
+          currentAdminKey = prevAdminKey;
+          roomState = prevRoomState;
+          applyStateToUI();
+          return;
+        }
 
-      await pushMetaToCloud();
+        safeStorageSet(LAST_ROOM_KEY, newId);
+        saveAdminRoomRecord(newId, newAdminKey);
+        syncHostUrlState(newId);
+        lastRenderedQrUrl = '';
+        applyStateToUI();
+        openLinkModal();
+      } finally {
+        createBtn.disabled = false;
+        if (!currentRoomId) {
+          createBtn.innerHTML = origCreateText;
+        }
+      }
     }
 
     function onAdminMetaInput() {
@@ -1537,13 +1569,28 @@
 
     async function toggleRoomLock() {
       if (isMemberView || !currentRoomId) return;
-      roomState.isClosed = !roomState.isClosed;
-      applyStateToUI();
-      await pushMetaToCloud();
-      if (roomState.isClosed) {
-        showToast('🔒 已結束簽到並收回！所有委員端已同步鎖定');
-      } else {
-        showToast('🟢 已重新開放委員簽到');
+      const lockBtn = document.getElementById('toggleLockBtn');
+      lockBtn.disabled = true;
+
+      const prevClosed = roomState.isClosed;
+      const nextClosed = !prevClosed;
+      roomState.isClosed = nextClosed;
+
+      try {
+        const ok = await pushMetaToCloud();
+        if (!ok) {
+          roomState.isClosed = prevClosed;
+          applyStateToUI();
+          return;
+        }
+        applyStateToUI();
+        if (roomState.isClosed) {
+          showToast('🔒 已結束簽到並收回！所有委員端已同步鎖定');
+        } else {
+          showToast('🟢 已重新開放委員簽到');
+        }
+      } finally {
+        lockBtn.disabled = false;
       }
     }
 
@@ -2030,11 +2077,21 @@
       const btn = document.getElementById('downloadPdfBtn');
       const originalText = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '⏳ 產生 PDF 中...';
+      btn.innerHTML = '⏳ 同步並產生 PDF...';
 
       try {
         if (!window.jspdf || !window.jspdf.jsPDF) {
           throw new Error('PDF 元件尚未載入完成，請稍候再試。');
+        }
+
+        if (currentRoomId) {
+          const synced = await syncFromCloud(false);
+          if (!synced) {
+            const proceed = confirm(
+              `⚠️ 無法連線至雲端取得最新簽到名單，目前無法確認是否已全數收齊（畫面目前顯示 ${roomState.signatures.length} 人）。\n\n是否仍要以目前畫面上的資料匯出 PDF？`
+            );
+            if (!proceed) return;
+          }
         }
 
         const { renderedCanvas, safeBreakPoints } = await captureDocumentWithSafeBreaks();
@@ -2112,9 +2169,19 @@
       const btn = document.getElementById('downloadImgBtn');
       const originalText = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '⏳ 產生圖檔中...';
+      btn.innerHTML = '⏳ 同步並產生圖檔...';
 
       try {
+        if (currentRoomId) {
+          const synced = await syncFromCloud(false);
+          if (!synced) {
+            const proceed = confirm(
+              `⚠️ 無法連線至雲端取得最新簽到名單，目前無法確認是否已全數收齊（畫面目前顯示 ${roomState.signatures.length} 人）。\n\n是否仍要以目前畫面上的資料另存圖檔？`
+            );
+            if (!proceed) return;
+          }
+        }
+
         const { renderedCanvas } = await captureDocumentWithSafeBreaks();
         const pngDataUrl = renderedCanvas.toDataURL('image/png');
 
